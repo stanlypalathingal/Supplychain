@@ -1,12 +1,13 @@
 import requests as r
 import pandas as pd
 import time
-import json
 import sys
+import os
 from csv import reader
 from datetime import date
 import datetime as day
-
+from subprocess import call
+import threading
 
 import paho.mqtt.client as mqtt
 import paho.mqtt.publish as pb
@@ -14,10 +15,15 @@ import paho.mqtt.subscribe as sub
 import hashlib
 HOST = sys.argv[1]  # for accepting the ip dynamically
 PORT = 1883
-topic01 = "IoTD01/Sensor_names"
-topic02 = "IoTD02/Sensor_names"
+
+class subscribe(threading.Thread):
+    def run(self):
+        call(["python3", "EDC_Query_subscribe.py",HOST])
+subs = subscribe()
+subs.start()
 
 no_of_devices =3    # tells the number of devices to collect data from
+
 
 #pycryptodome for cryptography
 from Crypto.PublicKey import RSA
@@ -32,6 +38,10 @@ def publishResult(value,publish_topic):
 # Load the Keys
 with open('data/EDC_Query_pvt.pem', 'r') as f:
     private_key = RSA.importKey(f.read())
+with open('data/EDC_Query_pub.pem', 'r') as f:
+    public_key = RSA.importKey(f.read())
+with open('data/EDC_Validator_pub.pem', 'r') as f:
+    public_key_EDC_Validator = RSA.importKey(f.read())
 
 #Encryption adn Decryption
 def encrypt(key,data):
@@ -44,28 +54,9 @@ def decrypt(key,data):
 #publish and Subscribe
 def prepareForPublish1(detail,topic,key):
     cipher_text = encrypt(key,detail)
-    print(detail)
-    print(topic)
+    # print(detail)
+    # print(topic)
     publishResult(cipher_text,topic)
-
-def on_message_print(client, userdata, message):
-    print(message.topic)
-    mess =(decrypt(private_key,(message.payload)))
-    # print(mess)
-    if(message.topic=="IoTD01/Sensor_names"):
-        print(mess)
-    elif(message.topic=="IoTD02/Sensor_names"):
-        print(mess)
-    elif(message.topic=="IoTD03/Sensor_names"):
-        print(mess)
-    elif(message.topic=="general_data01"):
-        print(mess)
-    elif(message.topic=="general_data02"):
-        print(mess)
-    elif(message.topic=="general_data03"):
-        print(mess)
-
-    # print(type(mess))
 
 #Ask for the sensor details  to the devices
 def askSensorDetails():
@@ -73,7 +64,7 @@ def askSensorDetails():
         with open('data/IoTD0'+str(x)+'_pub.pem', 'r') as f:
             pub_key = RSA.importKey(f.read())
             prepareForPublish1("Sensor_names","EDC_Query0"+str(x)+"/sensors",pub_key)
-            print("EDC_Query0"+str(x)+"/sensors")
+            # print("EDC_Query0"+str(x)+"/sensors")
 
 topic01 = "IoTD01/Sensor_names"
 topic02 = "IoTD02/Sensor_names"
@@ -93,16 +84,60 @@ with open('data/IoTD02_pub.pem', 'r') as f:
 with open('data/IoTD03_pub.pem', 'r') as f:
     pub_key03 = RSA.importKey(f.read())
 
-print("1. PER_AIRMON_MESH301245")
-print("2. PER_AIRMON_MESH1911150 ")
-print("3. PER_EMOTE_1902 ")
-a=list(map(int,input("Enter the option  ").split()))
-for x in range(0,len(a)):
-    if(a[x]==1):
-        prepareForPublish1("PER_AIRMON_MESH301245","EDC_Query_GeneralData01",pub_key01)
-    elif(a[x]==2):
-        prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_GeneralData02",pub_key02)
-    elif(a[x]==3):
-        prepareForPublish1("PER_EMOTE_1902","EDC_Query_GeneralData03",pub_key03)
+# sub.callback(on_message_print, [topic01,topic02,topic03,topic04,topic05,topic06], hostname=HOST, port=PORT)
 
-sub.callback(on_message_print, [topic01,topic02,topic03,topic04,topic05,topic06], hostname=HOST, port=PORT)
+def askForOptions():
+    print("1. General data from the Nodes")
+    print("2. Get specific data from the nodes")
+    option1 = input("Enter the option  ")
+    if(option1==str(1)):
+        print("1. PER_AIRMON_MESH301245")
+        print("2. PER_AIRMON_MESH1911150")
+        print("3. PER_EMOTE_1902")
+        a=list(map(int,input("Enter the option  ").split()))
+        for x in range(0,len(a)):
+            if(a[x]==1):
+                prepareForPublish1("PER_AIRMON_MESH301245","EDC_Query_GeneralData01",public_key_EDC_Validator)
+            elif(a[x]==2):
+                prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_GeneralData02",public_key_EDC_Validator)
+            elif(a[x]==3):
+                prepareForPublish1("PER_EMOTE_1902","EDC_Query_GeneralData03",public_key_EDC_Validator)
+    elif(option1==str(2)):
+        print("Enter the node to get the column details")
+        print("1. PER_AIRMON_MESH301245")
+        print("2. PER_AIRMON_MESH1911150")
+        print("3. PER_EMOTE_1902")
+        a=list(map(int,input("Enter the option  ").split()))
+        for x in range(0,len(a)):
+            if(a[x]==1):
+                prepareForPublish1("PER_AIRMON_MESH301245","EDC_Query_Column_Data01_01",public_key_EDC_Validator)
+            elif(a[x]==2):
+                prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",public_key_EDC_Validator)
+            elif(a[x]==3):
+                prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",public_key_EDC_Validator)
+        time.sleep(1)
+        optionCol_01=input("Get the columns - y/n :  ")
+        if(optionCol_01=="y"):
+            b=list(map(int,input("Enter the sensor nos  ").split()))
+            for x in range(0,len(b)):
+                if(b[x]==1):
+                    cols1=input("Enter the columns with a space  ")
+                    prepareForPublish1(cols1,"EDC_Query_Column_Data01_02",pub_key01)
+                elif(b[x]==2):
+                    prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",pub_key02)
+                elif(b[x]==3):
+                    prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",pub_key03)
+
+looping=True
+while(looping):
+    option1=input("Query - y/n :  ")
+    if(option1=="y"):
+        askForOptions()
+        time.sleep(5)
+    elif(option1=="n"):
+        # looping==False
+        cipher_text = encrypt(public_key,"exit")
+        publishResult(cipher_text,"exit")
+        print("exit the subscribe")
+        sys.exit()
+        

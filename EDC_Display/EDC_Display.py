@@ -18,9 +18,6 @@ client = MongoClient(HOST, 27017) # monog client
 DisplayDB = client["Display"]     #mongo Database
 DisplayData = DisplayDB["sensorData"] # mongo table
 
-topic1 = "IoTD01/encrypted"
-topic2 = "IoTD02/encrypted"
-
 f = open("data/data.csv", "w+")
 f.truncate()
 f.close()
@@ -33,13 +30,28 @@ def decrypt(key,data):
     return decipher.decrypt(data, None).decode()
 
 def on_message_print(client, userdata, message):
+    # print(message)
     mess =(decrypt(private_key,(message.payload)))
     print(mess)
-    mess=mess.split(",")
-    mydict={'Sensor':mess[0],'Type':mess[1],'Units':mess[2],'time':mess[3],'Value':mess[4],
-            'Flag':mess[5],'Hash':mess[6]}
+    mess_temp=mess.split(",")
+    # result = hashlib.sha256(mess.encode()) 
+    # hash=(result.hexdigest())
+    # print(mess+","+hash)
+    mydict={'Sensor':mess_temp[0],'Type':mess_temp[1],'Units':mess_temp[2],'time':mess_temp[3],
+            'Value':mess_temp[4],'Flag':mess_temp[5],'Hash':mess_temp[6]}
 
     # Insert the data to DB
     DisplayData.insert_one(mydict)
+    
+topic01 = "Validator_Display_01/encrypted"
+topic02 = "Validator_Display_02/encrypted"
+topic03 = "Validator_Display_03/encrypted"
 
-sub.callback(on_message_print, [topic1,topic2], hostname=HOST, port=PORT)
+with open('data/IoTD01_pub.pem', 'r') as f:
+    pub_key01 = RSA.importKey(f.read())
+with open('data/IoTD02_pub.pem', 'r') as f:
+    pub_key02 = RSA.importKey(f.read())
+with open('data/IoTD03_pub.pem', 'r') as f:
+    pub_key03 = RSA.importKey(f.read())
+
+sub.callback(on_message_print, [topic01,topic02,topic03], hostname=HOST, port=PORT)

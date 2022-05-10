@@ -14,7 +14,6 @@ import paho.mqtt.subscribe as sub
 import hashlib
 HOST = sys.argv[1]  # for accepting the ip dynamically
 PORT = 1883
-topic1 = "EDC_Query01/sensors"
 
 #pycryptodome for cryptography
 from Crypto.PublicKey import RSA
@@ -77,8 +76,8 @@ with open('data/IoTD01_pvt.pem', 'r') as f:
 with open('data/EDC_Query_pub.pem', 'r') as f:
     public_key_EDC_Query = RSA.importKey(f.read())
 
-with open('data/EDC_Display_pub.pem', 'r') as f:
-    public_key_EDC = RSA.importKey(f.read())
+with open('data/EDC_Validator_pub.pem', 'r') as f:
+    public_key_EDC_Validator = RSA.importKey(f.read())
 
 def encrypt(key,data):
     cipher = Cipher_PKCS1_v1_5.new(key)
@@ -91,10 +90,7 @@ def prepareForPublish1(fileName,key,topic):
         row_reader = reader(lines)
         for row in row_reader:
             line = ','.join(row)
-            result = hashlib.md5(line.encode()) 
-            a=(result.hexdigest())
-            data=line+","+a 
-            cipher_text_1 = encrypt(key,data)
+            cipher_text_1 = encrypt(key,line)
             publishResult(cipher_text_1,topic)
     # publishResult(KIE.encrypt(("done").encode()),publish_topic)
 
@@ -103,7 +99,7 @@ def prepareForPublishMessage(data,topic):
     publishResult(cipher_text_1,topic)
     print(topic)
 
-prepareForPublish1("data/iotd.csv",public_key_EDC,"IoTD01/encrypted")
+prepareForPublish1("data/iotd.csv",public_key_EDC_Validator,"IoTD01/encrypted")
 
 def decrypt(key,data):
     decipher = Cipher_PKCS1_v1_5.new(key)
@@ -119,6 +115,25 @@ def on_message_print(client, userdata, message):
     elif(message.topic=="EDC_Query_GeneralData01"):
         print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
         prepareForPublish1("data/iotd.csv",public_key_EDC_Query,"general_data01")
+    elif(message.topic=="EDC_Query_Column_Data01_01"):
+        print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+        cipher_text_1 = encrypt(public_key_EDC_Query,str(df.columns.tolist()))
+        publishResult(cipher_text_1,"Column_Data01_01")
+    elif(message.topic=="EDC_Query_Column_Data01_02"):
+        print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+        # print(mess)
+        # print(type(mess))
+        cols=mess.split()
+        # print(cols)
+        # print(type(cols))
+        df[cols][0:10].to_csv("data/cols1.csv",mode='w+',index=False,header= None)
+        prepareForPublish1("data/cols1.csv",public_key_EDC_Query,"Column_Data01_02")
+        # cipher_text_1 = encrypt(public_key_EDC_Query,str(df.columns.tolist()))
+        # publishResult(cipher_text_1,"Column_Data01_02")
 
+topic01 = "EDC_Query01/sensors"
 topic02 = "EDC_Query_GeneralData01"
-sub.callback(on_message_print, [topic1,topic02], hostname=HOST, port=PORT)
+topic03 = "EDC_Query_Column_Data01_01"
+topic04 = "EDC_Query_Column_Data01_02"
+
+sub.callback(on_message_print, [topic01,topic02,topic03,topic04], hostname=HOST, port=PORT)

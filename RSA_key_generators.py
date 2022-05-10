@@ -12,9 +12,9 @@ def rsakeys():
 #create and save keys
 private_key,public_key=rsakeys() #generating keys
 
-with open('IOTD03_pvt.pem', 'wb') as f:
+with open('EDC_Validator_pvt.pem', 'wb') as f:
         f.write(private_key.exportKey('PEM'))
         
-with open('IOTD03_pub.pem', 'wb') as f:
+with open('EDC_Validator_pub.pem', 'wb') as f:
         f.write(public_key.exportKey('PEM'))
 

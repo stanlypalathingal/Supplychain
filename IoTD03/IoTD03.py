@@ -10,15 +10,12 @@ import datetime as day
 import paho.mqtt.client as mqtt
 import paho.mqtt.publish as pb
 import paho.mqtt.subscribe as sub
-import hashlib
 HOST = sys.argv[1]  # for accepting the ip dynamically
 PORT = 1883
-topic1 = "EDC_Query03/sensors"
 
 #pycryptodome for cryptography
 from Crypto.PublicKey import RSA
 from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
-from Crypto.Hash import SHA1
 from Crypto.Signature import pkcs1_15
 
 today = date.today()
@@ -76,6 +73,9 @@ with open('data/IoTD03_pvt.pem', 'r') as f:
 with open('data/EDC_Query_pub.pem', 'r') as f:
     public_key_EDC_Query = RSA.importKey(f.read())
 
+with open('data/EDC_Validator_pub.pem', 'r') as f:
+    public_key_EDC_Validator = RSA.importKey(f.read())
+
 with open('data/EDC_Display_pub.pem', 'r') as f:
     public_key_EDC = RSA.importKey(f.read())
 
@@ -89,11 +89,8 @@ def prepareForPublish1(fileName,key,topic):
     with open(fileName,'r') as lines:
         row_reader = reader(lines)
         for row in row_reader:
-            line = ','.join(row)
-            result = hashlib.md5(line.encode()) 
-            a=(result.hexdigest())
-            data=line+","+a 
-            cipher_text_1 = encrypt(key,data)
+            line = ','.join(row) 
+            cipher_text_1 = encrypt(key,line)
             publishResult(cipher_text_1,topic)
     # publishResult(KIE.encrypt(("done").encode()),publish_topic)
 
@@ -102,7 +99,7 @@ def prepareForPublishMessage(data,topic):
     publishResult(cipher_text_1,topic)
     print(topic)
 
-prepareForPublish1("data/iotd.csv",public_key_EDC,"IoTD03/encrypted")
+prepareForPublish1("data/iotd.csv",public_key_EDC_Validator,"IoTD03/encrypted")
 
 def decrypt(key,data):
     decipher = Cipher_PKCS1_v1_5.new(key)
@@ -119,6 +116,8 @@ def on_message_print(client, userdata, message):
         print("data sent to EDC query at ", day.datetime.now().strftime("%H:%M:%S.%f")[:-3])
         prepareForPublish1("data/iotd.csv",public_key_EDC_Query,"general_data02")
 # publishResult("123","IoTD01/Sensor_names")
-topic2 = "EDC_Query_GeneralData03"
-# publishResult("123","IoTD01/Sensor_names")
-sub.callback(on_message_print, [topic1,topic2], hostname=HOST, port=PORT)
+
+topic01 = "EDC_Query03/sensors"
+topic02 = "EDC_Query_GeneralData03"
+
+sub.callback(on_message_print, [topic01,topic02], hostname=HOST, port=PORT)
