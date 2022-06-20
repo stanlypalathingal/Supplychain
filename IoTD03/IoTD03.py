@@ -1,4 +1,3 @@
-import requests as r
 import pandas as pd
 import time
 import json
@@ -19,52 +18,12 @@ from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
 from Crypto.Signature import pkcs1_15
 
 today = date.today()
-duration= 2 # date of two days
 
-#selecting hte stating date and ending date
-endtime = today - day.timedelta(days=1)
-endtime = endtime.strftime("%Y%m%d")
-starttime = today - day.timedelta(days = (duration+1))
-starttime = starttime.strftime("%Y%m%d")
-
-# url="http://uoweb3.ncl.ac.uk/api/v1.1/sensors/PER_AIRMON_MESH1911150/data/json/?starttime="+starttime+"&endtime="+endtime+""
-# url="http://uoweb3.ncl.ac.uk/api/v1.1/sensors/PER_AIRMON_MESH301245/data/json/?starttime="+starttime+"&endtime="+endtime+""
-url="http://uoweb3.ncl.ac.uk/api/v1.1/sensors/PER_EMOTE_1902/data/json/?starttime="+starttime+"&endtime="+endtime+""
-
-number_of_rows = 0
 df = pd.DataFrame()
 
 # function to 
 def publishResult(value,publish_topic):
     pb.single(publish_topic, value, 0, False, HOST, PORT)
-
-def dataCollection(url):
-    start = time.time()
-    global df
-    global number_of_rows
-    response=r.get(url)
-    content=[]
-    values= response.json()
-    for item in values['sensors']:
-        variable =list(item['data'].keys())
-        variableLength= len(item['data'].keys())
-        for x in range(0,variableLength):
-            a=variable[x]
-            subitem=item['data'][a]
-            for item1 in subitem:
-                item1['Timestamp']=day.datetime.fromtimestamp(item1['Timestamp']/1000) ## divide by 1000 is to make the values proper
-                mydict={'Sensor':item1['Sensor Name'],'Type':item1['Variable'],'Units':item1['Units'],
-                        'time':item1['Timestamp'],'Value':item1['Value'],
-                        'Flag':item1['Flagged as Suspect Reading']}
-                content.append(mydict)
-    if(len(content)>0):
-        df = df.append(content, ignore_index=True)
-    end = time.time()
-    print(url)
-    print(df.shape[0])
-    number_of_rows= df.shape[0]
-    print(end-start)
-    df[0:10].to_csv("data/iotd.csv",mode='w+',index=False,header= None)
 
 # Load the Keys
 with open('data/IoTD03_pvt.pem', 'r') as f:
@@ -82,8 +41,6 @@ with open('data/EDC_Display_pub.pem', 'r') as f:
 def encrypt(key,data):
     cipher = Cipher_PKCS1_v1_5.new(key)
     return cipher.encrypt(data.encode())
-
-dataCollection(url)
 
 def prepareForPublish1(fileName,key,topic):
     with open(fileName,'r') as lines:

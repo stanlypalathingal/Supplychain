@@ -11,10 +11,12 @@ from Crypto.Hash import SHA1
 from Crypto.Signature import pkcs1_15
 import hashlib
 
-HOST = sys.argv[1]
+# HOST = sys.argv[1]
+HOST='127.0.0.1'
 PORT = 1883
 # Mongodb connection
-client = MongoClient(HOST, 27017) # monog client
+client = MongoClient(HOST, 27017) # monog 
+# client = MongoClient('localhost', 27017)
 DisplayDB = client["Display"]     #mongo Database
 DisplayData = DisplayDB["sensorData"] # mongo table
 

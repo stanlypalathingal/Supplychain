@@ -13,7 +13,8 @@ import paho.mqtt.client as mqtt
 import paho.mqtt.publish as pb
 import paho.mqtt.subscribe as sub
 import hashlib
-HOST = sys.argv[1]  # for accepting the ip dynamically
+# HOST = sys.argv[1]  # for accepting the ip dynamically
+HOST='127.0.0.1'
 PORT = 1883
 
 class subscribe(threading.Thread):
@@ -23,7 +24,6 @@ subs = subscribe()
 subs.start()
 
 no_of_devices =3    # tells the number of devices to collect data from
-
 
 #pycryptodome for cryptography
 from Crypto.PublicKey import RSA
@@ -42,6 +42,12 @@ with open('data/EDC_Query_pub.pem', 'r') as f:
     public_key = RSA.importKey(f.read())
 with open('data/EDC_Validator_pub.pem', 'r') as f:
     public_key_EDC_Validator = RSA.importKey(f.read())
+with open('data/IoTD01_pub.pem', 'r') as f:
+    pubkey_node01 = RSA.importKey(f.read())
+with open('data/IoTD02_pub.pem', 'r') as f:
+    pub_key02 = RSA.importKey(f.read())
+with open('data/IoTD03_pub.pem', 'r') as f:
+    pub_key03 = RSA.importKey(f.read())
 
 #Encryption adn Decryption
 def encrypt(key,data):
@@ -66,55 +72,49 @@ def askSensorDetails():
             prepareForPublish1("Sensor_names","EDC_Query0"+str(x)+"/sensors",pub_key)
             # print("EDC_Query0"+str(x)+"/sensors")
 
-topic01 = "IoTD01/Sensor_names"
-topic02 = "IoTD02/Sensor_names"
-topic03 = "IoTD03/Sensor_names"
+# topic01 = "IoTD01/Sensor_names"
+# topic02 = "IoTD02/Sensor_names"
+# topic03 = "IoTD03/Sensor_names"
 # topic04 = "IoTD01/Sensor_names"
-topic04 = "general_data01"
-topic05 = "general_data02"
-topic06 = "general_data03"
+# topic04 = "general_data01"
+# topic05 = "general_data02"
+# topic06 = "general_data03"
 # askSensorDetails()
 
 # print(topic)
 # print(topic02)
-with open('data/IoTD01_pub.pem', 'r') as f:
-    pub_key01 = RSA.importKey(f.read())
-with open('data/IoTD02_pub.pem', 'r') as f:
-    pub_key02 = RSA.importKey(f.read())
-with open('data/IoTD03_pub.pem', 'r') as f:
-    pub_key03 = RSA.importKey(f.read())
-
 # sub.callback(on_message_print, [topic01,topic02,topic03,topic04,topic05,topic06], hostname=HOST, port=PORT)
 
 def askForOptions():
-    print("1. General data from the Nodes")
+    print("1. General data from multiple Nodes")
     print("2. Get specific data from the nodes")
+    print("3. Get range data of attributes from the nodes")
     option1 = input("Enter the option  ")
     if(option1==str(1)):
-        print("1. PER_AIRMON_MESH301245")
-        print("2. PER_AIRMON_MESH1911150")
-        print("3. PER_EMOTE_1902")
+        print("1. Node01")
+        print("2. Node02")
+        print("3. Node03")
         a=list(map(int,input("Enter the option  ").split()))
         for x in range(0,len(a)):
             if(a[x]==1):
-                prepareForPublish1("PER_AIRMON_MESH301245","EDC_Query_GeneralData01",public_key_EDC_Validator)
+                prepareForPublish1("Node01","EDC_Q_to_V_GeneralData01",public_key_EDC_Validator)
             elif(a[x]==2):
-                prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_GeneralData02",public_key_EDC_Validator)
+                prepareForPublish1("Node02","EDC_Q_to_V_GeneralData02",public_key_EDC_Validator)
             elif(a[x]==3):
-                prepareForPublish1("PER_EMOTE_1902","EDC_Query_GeneralData03",public_key_EDC_Validator)
+                prepareForPublish1("Node03","EDC_Q_to_V_GeneralData03",public_key_EDC_Validator)
     elif(option1==str(2)):
         print("Enter the node to get the column details")
-        print("1. PER_AIRMON_MESH301245")
-        print("2. PER_AIRMON_MESH1911150")
-        print("3. PER_EMOTE_1902")
+        print("1. Node01")
+        print("2. Node02")
+        print("3. Node03")
         a=list(map(int,input("Enter the option  ").split()))
         for x in range(0,len(a)):
             if(a[x]==1):
-                prepareForPublish1("PER_AIRMON_MESH301245","EDC_Query_Column_Data01_01",public_key_EDC_Validator)
+                prepareForPublish1("Node01","EDC_Q_Column_Data01_01",public_key_EDC_Validator)
             elif(a[x]==2):
-                prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",public_key_EDC_Validator)
+                prepareForPublish1("Node02","EDC_Q_Column_Data02_01",public_key_EDC_Validator)
             elif(a[x]==3):
-                prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",public_key_EDC_Validator)
+                prepareForPublish1("Node03","EDC_Q_Column_Data03_01",public_key_EDC_Validator)
         time.sleep(1)
         optionCol_01=input("Get the columns - y/n :  ")
         if(optionCol_01=="y"):
@@ -122,11 +122,36 @@ def askForOptions():
             for x in range(0,len(b)):
                 if(b[x]==1):
                     cols1=input("Enter the columns with a space  ")
-                    prepareForPublish1(cols1,"EDC_Query_Column_Data01_02",pub_key01)
+                    prepareForPublish1(cols1,"EDC_Q_Column_Data01_02",public_key_EDC_Validator)
                 elif(b[x]==2):
-                    prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",pub_key02)
+                    prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",public_key_EDC_Validator)
                 elif(b[x]==3):
-                    prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",pub_key03)
+                    prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",public_key_EDC_Validator)
+    elif(option1==str(3)):
+        print("Enter the node to get the column details")
+        print("1. Node01")
+        print("2. Node02")
+        print("3. Node03")
+        a=list(map(int,input("Enter the option  ").split()))
+        for x in range(0,len(a)):
+            if(a[x]==1):
+                prepareForPublish1("Node01","EDC_Q_Column_Data01_01",public_key_EDC_Validator)
+            elif(a[x]==2):
+                prepareForPublish1("Node02","EDC_Q_Column_Data02_01",public_key_EDC_Validator)
+            elif(a[x]==3):
+                prepareForPublish1("Node03","EDC_Q_Column_Data03_01",public_key_EDC_Validator)
+        time.sleep(1)
+        optionCol_01=input("Get the columns - y/n :  ")
+        if(optionCol_01=="y"):
+            b=list(map(int,input("Enter the sensor nos  ").split()))
+            for x in range(0,len(b)):
+                if(b[x]==1):
+                    cols1=input("Enter the columns with a space  ")
+                    prepareForPublish1(cols1,"EDC_Q_Column_Data01_02",public_key_EDC_Validator)
+                elif(b[x]==2):
+                    prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",public_key_EDC_Validator)
+                elif(b[x]==3):
+                    prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",public_key_EDC_Validator)
 
 looping=True
 while(looping):

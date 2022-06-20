@@ -1,23 +1,47 @@
+import requests as r
+import pandas as pd
 import time
 import sys
+import os
+from datetime import datetime
+from csv import reader
+from datetime import date
+import datetime as day
+# from subprocess import call
+
 import paho.mqtt.client as mqtt
+import paho.mqtt.publish as pb
 import paho.mqtt.subscribe as sub
 
-HOST = sys.argv[1]  # for accepting the ip dynamically
+# HOST = sys.argv[1]  # for accepting the ip dynamically
+HOST='127.0.0.1'
 PORT = 1883
 
 #pycryptodome for cryptography
 from Crypto.PublicKey import RSA
 from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
 from Crypto.Signature import pkcs1_15
+from Crypto.Hash import SHA1
+import hashlib
 
-# Load its own Keys
+no_of_devices =3    # tells the number of devices to collect data from
+
+# Load the Keys
 with open('data/EDC_Query_pvt.pem', 'r') as f:
     private_key = RSA.importKey(f.read())
 with open('data/EDC_Query_pub.pem', 'r') as f:
     public_key = RSA.importKey(f.read())
+with open('data/EDC_Validator_pub.pem', 'r') as f:
+    public_key_EDC_Validator = RSA.importKey(f.read())
+with open('data/IoTD01_pub.pem', 'r') as f:
+    pubkey_node01 = RSA.importKey(f.read())
+with open('data/IoTD02_pub.pem', 'r') as f:
+    pub_key02 = RSA.importKey(f.read())
+with open('data/IoTD03_pub.pem', 'r') as f:
+    pub_key03 = RSA.importKey(f.read())
 
-#Encryption adn Decryption
+
+#Encryption and Decryption
 def encrypt(key,data):
     cipher = Cipher_PKCS1_v1_5.new(key)
     return cipher.encrypt(data.encode())
@@ -25,9 +49,50 @@ def decrypt(key,data):
     decipher = Cipher_PKCS1_v1_5.new(key)
     return decipher.decrypt(data, None).decode()
 
+# Signature and verification 
+def sign(pvt,message):
+    digest = SHA1.new()
+    digest.update(message.encode())
+    signer = pkcs1_15.new(pvt)
+    signature = signer.sign(digest)
+    return signature
+
+def verify(pub,message,signature):
+    # print("verify")
+    h = SHA1.new()
+    h.update(message.encode())
+    try:
+        pkcs1_15.new(pub).verify(h, signature)
+        print(message)
+        # publishResult(str(dtm.datetime.now()),"verify_time")
+        # prepareForPublish1(hashing_details(message),topic,display_key)
+        return True
+    except (ValueError, TypeError):
+        return False
+
+def splitTheMessage(mess):
+    # print(mess)
+    mess1=mess.split(b'signature')
+    mess =(decrypt(private_key,(mess1[0])))
+    return mess,mess1[1] # first variable is message and second variable is the
+
+# function to publish
+def publishResult(value,publish_topic):
+    pb.single(publish_topic, value, 0, False, HOST, PORT)
+
+
+#publish and Subscribe
+def prepareForPublish1(detail,topic,key):
+    cipher_text = encrypt(key,detail)
+    # print(detail)
+    # print(topic)
+    publishResult(cipher_text,topic)
+
+
 def on_message_print(client, userdata, message):
     # print(message.topic)
-    mess =(decrypt(private_key,(message.payload)))
+    # print("123")
+    # mess =(decrypt(private_key,(message.payload)))
     # print(mess)
     if(message.topic=="IoTD01/Sensor_names"):
         print(mess)
@@ -35,20 +100,35 @@ def on_message_print(client, userdata, message):
         print(mess)
     elif(message.topic=="IoTD03/Sensor_names"):
         print(mess)
-    elif(message.topic=="general_data01"):
+    elif(message.topic=="general_data_node01"):
+        # print("123")
+        # print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+        mess,signature = splitTheMessage(message.payload)
+        # print(message)
+        # print(mess)
+        verify(pubkey_node01,mess,signature)
+        # print(mess)
+    elif(message.topic=="general_data_node02"):
         print(mess)
-    elif(message.topic=="general_data02"):
+    elif(message.topic=="general_data_node03"):
         print(mess)
-    elif(message.topic=="general_data03"):
-        print(mess)
-    elif(message.topic=="Column_Data01_01"):
-        print(mess)
+    elif(message.topic=="Node01_Co_Data01_01"):
+        # print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+        mess,signature = splitTheMessage(message.payload)
+        # print(message)
+        # print(mess)
+        verify(pubkey_node01,mess,signature)
     elif(message.topic=="Column_Data02_01"):
         print(mess)
     elif(message.topic=="Column_Data03_01"):
         print(mess)
-    elif(message.topic=="Column_Data01_02"):
-        print(mess)
+    elif(message.topic=="Node01_Co_Data01_02"):
+        # print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+        mess,signature = splitTheMessage(message.payload)
+        # print(message)
+        # print(mess)
+        verify(pubkey_node01,mess,signature)
+        # print(mess)
     elif(message.topic=="Column_Data02_02"):
         print(mess)
     elif(message.topic=="Column_Data03_02"):
@@ -56,29 +136,9 @@ def on_message_print(client, userdata, message):
     elif(message.topic=="exit"):
         client.disconnect()
 
-topic_terminate="exit"
-topic01 = "IoTD01/Sensor_names"
-topic02 = "IoTD02/Sensor_names"
-topic03 = "IoTD03/Sensor_names"
-
-topic04 = "general_data01"
-topic05 = "general_data02"
-topic06 = "general_data03"
-
-topic07 = "Column_Data01_01"
-topic08 = "Column_Data02_01"
-topic09 = "Column_Data03_01"
-
-topic10 = "Column_Data01_02"
-topic11 = "Column_Data02_02"
-topic12 = "Column_Data03_02"
-
-with open('data/IoTD01_pub.pem', 'r') as f:
-    pub_key01 = RSA.importKey(f.read())
-with open('data/IoTD02_pub.pem', 'r') as f:
-    pub_key02 = RSA.importKey(f.read())
-with open('data/IoTD03_pub.pem', 'r') as f:
-    pub_key03 = RSA.importKey(f.read())
-
-sub.callback(on_message_print, [topic01,topic02,topic03,topic04,topic05,topic06,topic07,topic08,topic09,
-                                topic10,topic11,topic12,topic_terminate], hostname=HOST, port=PORT)
+# Subscribe the data
+sub.callback(on_message_print, ["IoTD01/Sensor_names","IoTD02/Sensor_names","IoTD03/Sensor_names",
+                                "general_data_node01","general_data_node02","general_data_node03",
+                                "Node01_Co_Data01_01","Column_Data02_01","Column_Data03_01",
+                                "Node01_Co_Data01_02","Column_Data02_02","Column_Data03_02",
+                                "exit"], hostname=HOST, port=PORT)
