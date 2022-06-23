@@ -6,6 +6,8 @@ import paho.mqtt.subscribe as sub
 import paho.mqtt.publish as pb
 import datetime as dtm
 
+from oracle import store_results
+
 # HOST = sys.argv[1]  # for accepting the ip dynamically
 HOST='127.0.0.1'
 PORT = 1883
@@ -62,6 +64,21 @@ def verify(pub,message,signature,topic,display_key):
     except (ValueError, TypeError):
         return False
 
+
+def verify_blockchain(pub,message,signature,topic,display_key):
+    # print("verify")
+    h = SHA1.new()
+    h.update(message.encode())
+    try:
+        pkcs1_15.new(pub).verify(h, signature)
+        # publishResult(str(dtm.datetime.now()),"verify_time")
+        prepareForPublish1(message+","+hashing_details(message),topic,display_key)
+        store_results(hashing_details(message))
+        print("\n")
+        return True
+    except (ValueError, TypeError):
+        return False
+
 # function to publish
 def publishResult(value,publish_topic):
     pb.single(publish_topic, value, 0, False, HOST, PORT)
@@ -76,7 +93,7 @@ def prepareForPublish1(detail,topic,key):
 def hashing_details(mess):
     result = hashlib.sha256(mess.encode()) 
     hash=(result.hexdigest())
-    return mess+","+hash
+    return hash
 
 # This function split the byte string of data and signature from data nodes.
 def splitTheMessage(mess):
@@ -92,7 +109,7 @@ def on_message_print(client, userdata, message):
         mess,signature = splitTheMessage(message.payload)
         # print(message)
         print(mess)
-        verify(pub_key_node01,mess,signature,"Validator_Display_01/encrypted",public_key_EDC_Display)
+        verify_blockchain(pub_key_node01,mess,signature,"Validator_Display_01/encrypted",public_key_EDC_Display)
         # print(hashing_details(mess))
         # if(message.topic=="signature_node01"):
         #     print(hashing_details(mess))

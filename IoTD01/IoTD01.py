@@ -59,6 +59,7 @@ def encrypt(key,data):
 # dataCollection(url)
 
 def prepareForPublish1(fileName,key,topic):
+    i=0
     with open(fileName,'r') as lines:
         row_reader = reader(lines)
         for row in row_reader:
@@ -68,7 +69,12 @@ def prepareForPublish1(fileName,key,topic):
             signature = sign(private_key,line)
             # print(signature)
             # publishResult(signature,"signature_node01")
-            publishResult(cipher_text_1+b'signature'+signature,topic)
+            
+            # THis is doen so that the column row won't come here
+            if(i!=0):
+                publishResult(cipher_text_1+b'signature'+signature,topic)
+                time.sleep(1.5)
+            i=1
     # publishResult(KIE.encrypt(("done").encode()),publish_topic)
 
 def prepareForPublishMessage(data,topic):
