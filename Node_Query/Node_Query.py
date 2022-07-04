@@ -19,7 +19,7 @@ PORT = 1883
 
 class subscribe(threading.Thread):
     def run(self):
-        call(["python3", "EDC_Query_subscribe.py",HOST])
+        call(["python3", "Node_Query_subscribe.py",HOST])
 subs = subscribe()
 subs.start()
 
@@ -36,18 +36,18 @@ def publishResult(value,publish_topic):
     pb.single(publish_topic, value, 0, False, HOST, PORT)
 
 # Load the Keys
-with open('data/EDC_Query_pvt.pem', 'r') as f:
+with open('data/Node_Query_pvt.pem', 'r') as f:
     private_key = RSA.importKey(f.read())
-with open('data/EDC_Query_pub.pem', 'r') as f:
+with open('data/Node_Query_pub.pem', 'r') as f:
     public_key = RSA.importKey(f.read())
-with open('data/EDC_Validator_pub.pem', 'r') as f:
-    public_key_EDC_Validator = RSA.importKey(f.read())
-with open('data/IoTD01_pub.pem', 'r') as f:
-    pubkey_node01 = RSA.importKey(f.read())
-with open('data/IoTD02_pub.pem', 'r') as f:
-    pub_key02 = RSA.importKey(f.read())
-with open('data/IoTD03_pub.pem', 'r') as f:
-    pub_key03 = RSA.importKey(f.read())
+with open('data/Node_Validator_pub.pem', 'r') as f:
+    Node_validator_pub = RSA.importKey(f.read())
+with open('data/Node_01_pub.pem', 'r') as f:
+    Node_01_pub = RSA.importKey(f.read())
+with open('data/Node_02_pub.pem', 'r') as f:
+    Node_02_pub = RSA.importKey(f.read())
+with open('data/Node_03_pub.pem', 'r') as f:
+    Node_03_pub = RSA.importKey(f.read())
 
 #Encryption adn Decryption
 def encrypt(key,data):
@@ -97,11 +97,11 @@ def askForOptions():
         a=list(map(int,input("Enter the option  ").split()))
         for x in range(0,len(a)):
             if(a[x]==1):
-                prepareForPublish1("Node01","EDC_Q_to_V_GeneralData01",public_key_EDC_Validator)
+                prepareForPublish1("Node01","EDC_Q_to_V_GeneralData01",Node_validator_pub)
             elif(a[x]==2):
-                prepareForPublish1("Node02","EDC_Q_to_V_GeneralData02",public_key_EDC_Validator)
+                prepareForPublish1("Node02","EDC_Q_to_V_GeneralData02",Node_validator_pub)
             elif(a[x]==3):
-                prepareForPublish1("Node03","EDC_Q_to_V_GeneralData03",public_key_EDC_Validator)
+                prepareForPublish1("Node03","EDC_Q_to_V_GeneralData03",Node_validator_pub)
     elif(option1==str(2)):
         print("Enter the node to get the column details")
         print("1. Node01")
@@ -110,11 +110,11 @@ def askForOptions():
         a=list(map(int,input("Enter the option  ").split()))
         for x in range(0,len(a)):
             if(a[x]==1):
-                prepareForPublish1("Node01","EDC_Q_Column_Data01_01",public_key_EDC_Validator)
+                prepareForPublish1("Node01","EDC_Q_Column_Data01_01",Node_validator_pub)
             elif(a[x]==2):
-                prepareForPublish1("Node02","EDC_Q_Column_Data02_01",public_key_EDC_Validator)
+                prepareForPublish1("Node02","EDC_Q_Column_Data02_01",Node_validator_pub)
             elif(a[x]==3):
-                prepareForPublish1("Node03","EDC_Q_Column_Data03_01",public_key_EDC_Validator)
+                prepareForPublish1("Node03","EDC_Q_Column_Data03_01",Node_validator_pub)
         time.sleep(1)
         optionCol_01=input("Get the columns - y/n :  ")
         if(optionCol_01=="y"):
@@ -122,11 +122,11 @@ def askForOptions():
             for x in range(0,len(b)):
                 if(b[x]==1):
                     cols1=input("Enter the columns with a space  ")
-                    prepareForPublish1(cols1,"EDC_Q_Column_Data01_02",public_key_EDC_Validator)
+                    prepareForPublish1(cols1,"EDC_Q_Column_Data01_02",Node_validator_pub)
                 elif(b[x]==2):
-                    prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",public_key_EDC_Validator)
+                    prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",Node_validator_pub)
                 elif(b[x]==3):
-                    prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",public_key_EDC_Validator)
+                    prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",Node_validator_pub)
     elif(option1==str(3)):
         print("Enter the node to get the column details")
         print("1. Node01")
@@ -135,23 +135,23 @@ def askForOptions():
         a=list(map(int,input("Enter the option  ").split()))
         for x in range(0,len(a)):
             if(a[x]==1):
-                prepareForPublish1("Node01","EDC_Q_Column_Data01_01",public_key_EDC_Validator)
+                prepareForPublish1("Node01","Node_Q_Column_Range01_01",Node_validator_pub)
             elif(a[x]==2):
-                prepareForPublish1("Node02","EDC_Q_Column_Data02_01",public_key_EDC_Validator)
+                prepareForPublish1("Node02","EDC_Q_Column_Range02_01",Node_validator_pub)
             elif(a[x]==3):
-                prepareForPublish1("Node03","EDC_Q_Column_Data03_01",public_key_EDC_Validator)
+                prepareForPublish1("Node03","EDC_Q_Column_Range03_01",Node_validator_pub)
         time.sleep(1)
-        optionCol_01=input("Get the columns - y/n :  ")
-        if(optionCol_01=="y"):
-            b=list(map(int,input("Enter the sensor nos  ").split()))
-            for x in range(0,len(b)):
-                if(b[x]==1):
-                    cols1=input("Enter the columns with a space  ")
-                    prepareForPublish1(cols1,"EDC_Q_Column_Data01_02",public_key_EDC_Validator)
-                elif(b[x]==2):
-                    prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",public_key_EDC_Validator)
-                elif(b[x]==3):
-                    prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",public_key_EDC_Validator)
+        # optionCol_01=input("Get the columns - y/n :  ")
+        # if(optionCol_01=="y"):
+        #     b=list(map(int,input("Enter the sensor nos  ").split()))
+        #     for x in range(0,len(b)):
+        #         if(b[x]==1):
+        #             cols1=input("Enter the columns with a space  ")
+        #             prepareForPublish1(cols1,"EDC_Q_Column_Data01_02",Node_validator_pub)
+        #         elif(b[x]==2):
+        #             prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",Node_validator_pub)
+        #         elif(b[x]==3):
+        #             prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",Node_validator_pub)
 
 looping=True
 while(looping):

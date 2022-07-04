@@ -21,20 +21,20 @@ from Crypto.Hash import SHA1
 import hashlib
 
 # Load its own Keys
-with open('data/EDC_Validator_pvt.pem', 'r') as f:
+with open('data/Node_Validator_pvt.pem', 'r') as f:
     private_key = RSA.importKey(f.read())
-with open('data/EDC_Validator_pub.pem', 'r') as f:
+with open('data/Node_Validator_pub.pem', 'r') as f:
     public_key = RSA.importKey(f.read())
 
 # Load public keys of iot devices and display node
-with open('data/IoTD01_pub.pem', 'r') as f:
-    pub_key_node01 = RSA.importKey(f.read())
-with open('data/IoTD02_pub.pem', 'r') as f:
-    pub_key_node02 = RSA.importKey(f.read())
-with open('data/IoTD03_pub.pem', 'r') as f:
-    pub_key_node03 = RSA.importKey(f.read())
-with open('data/EDC_Display_pub.pem', 'r') as f:
-    public_key_EDC_Display = RSA.importKey(f.read())
+with open('data/Node_01_pub.pem', 'r') as f:
+    Node01_pub = RSA.importKey(f.read())
+with open('data/Node_02_pub.pem', 'r') as f:
+    Node02_pub = RSA.importKey(f.read())
+with open('data/Node_03_pub.pem', 'r') as f:
+    Nodeo3_pub = RSA.importKey(f.read())
+with open('data/Node_storage_pub.pem', 'r') as f:
+    Node_storage_pub = RSA.importKey(f.read())
 with open('data/Node_verifier_pub.pem', 'r') as f:
     Node_verifier_pub = RSA.importKey(f.read())
 
@@ -108,14 +108,14 @@ def on_message_print(client, userdata, message):
         mess,signature = splitTheMessage(message.payload)
         # print(message)
         print(mess)
-        # verify_blockchain(pub_key_node01,mess,signature,public_key_EDC_Display,"Validator_Display_01/encrypted")
-        if(verify_blockchain(pub_key_node01,mess,signature)):
+        # verify_blockchain(Node01_pub,mess,signature,Node_storage_pub,"Validator_Display_01/encrypted")
+        if(verify_blockchain(Node01_pub,mess,signature)):
             on_chain_data,txn_data,block_no,block_hash = push_data(hashing_details(mess))
             sending_message = mess+","+hashing_details(mess)
             sending_hash = txn_data+","+str(block_no)+","+block_hash
-            cipher_text1 = encrypt(public_key_EDC_Display,sending_message)
-            cipher_text2 = encrypt(public_key_EDC_Display,sending_hash)
-            cipher_text3 = encrypt(public_key_EDC_Display,on_chain_data)
+            cipher_text1 = encrypt(Node_storage_pub,sending_message)
+            cipher_text2 = encrypt(Node_storage_pub,sending_hash)
+            cipher_text3 = encrypt(Node_storage_pub,on_chain_data)
             # print(sending_message)
             publishResult(cipher_text1+b'message'+cipher_text2+b'message'+cipher_text3,"Validator_Display_01/encrypted")
             print("\n")
@@ -123,24 +123,24 @@ def on_message_print(client, userdata, message):
         # if(message.topic=="signature_node01"):
         #     print(hashing_details(mess))
         #     signature = message.payload
-        #     verify(pub_key_node01,mess,signature,"Validator_Display_01/encrypted",public_key_EDC_Display)
-        # # prepareForPublish1(hashing_details(mess),"Validator_Display_01/encrypted",public_key_EDC_Display)
+        #     verify(Node01_pub,mess,signature,"Validator_Display_01/encrypted",Node_storage_pub)
+        # # prepareForPublish1(hashing_details(mess),"Validator_Display_01/encrypted",Node_storage_pub)
     elif(message.topic=="signature_node01"):
         # print(hashing_details(mess))
         print(mess)
         # print("in signature")
         signature = message.payload
         # print(signature)
-        verify(pub_key_node01,mess,signature,"Validator_Display_01/encrypted",public_key_EDC_Display)
+        verify(Node01_pub,mess,signature,"Validator_Display_01/encrypted",Node_storage_pub)
     elif(message.topic=="IoTD02/encrypted"):
         # print(hashing_details(mess))
-        prepareForPublish1(hashing_details(mess),"Validator_Display_02/encrypted",public_key_EDC_Display)
+        prepareForPublish1(hashing_details(mess),"Validator_Display_02/encrypted",Node_storage_pub)
     elif(message.topic=="IoTD03/encrypted"):
         # print(hashing_details(mess))
-        prepareForPublish1(hashing_details(mess),"Validator_Display_03/encrypted",public_key_EDC_Display)
+        prepareForPublish1(hashing_details(mess),"Validator_Display_03/encrypted",Node_storage_pub)
     elif(message.topic=="EDC_Q_to_V_GeneralData01"):
         print("Received Query request for Data from  "+decrypt(private_key,(message.payload)))
-        prepareForPublish1("Node01","EDC_V_N01_G_Data01",pub_key_node01)
+        prepareForPublish1("Node01","EDC_V_N01_G_Data01",Node01_pub)
         print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
     elif(message.topic=="general_data02"):
         print(decrypt(private_key,(message.payload)))
@@ -150,7 +150,7 @@ def on_message_print(client, userdata, message):
     # To get the unique columns
     elif(message.topic=="EDC_Q_Column_Data01_01"):
         print("Received Query request for Data from  "+decrypt(private_key,(message.payload)))
-        prepareForPublish1("Node01","EDC_V_N01_Co_Data01_01",pub_key_node01)
+        prepareForPublish1("Node01","EDC_V_N01_Co_Data01_01",Node01_pub)
         print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
     elif(message.topic=="Column_Data02_01"):
         print(decrypt(private_key,(message.payload)))
@@ -161,7 +161,7 @@ def on_message_print(client, userdata, message):
     elif(message.topic=="EDC_Q_Column_Data01_02"):
         mess=decrypt(private_key,(message.payload))
         print("Received Query request for Data from  "+decrypt(private_key,(message.payload)))
-        prepareForPublish1(mess,"EDC_V_N01_Co_Data01_02",pub_key_node01)
+        prepareForPublish1(mess,"EDC_V_N01_Co_Data01_02",Node01_pub)
         print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
     elif(message.topic=="Column_Data02_02"):
         print(decrypt(private_key,(message.payload)))
@@ -171,10 +171,10 @@ def on_message_print(client, userdata, message):
         client.disconnect()
 
     # To get the range of columns 
-    elif(message.topic=="EDC_Q_Column_Range01_01"):
-        # mess=decrypt(private_key,(message.payload))
-        print("Received Query request for Data from  "+decrypt(private_key,(message.payload)))
-        prepareForPublish1(mess,"EDC_V_N01_Co_Range01_01",pub_key_node01)
+    elif(message.topic=="Node_Q_Column_Range01_01"):
+        mess=decrypt(private_key,(message.payload))
+        print("Received Query request for Data from  "+mess)
+        prepareForPublish1(mess,"Node_V_N01_Co_Range01_01",Node01_pub)
         print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
     elif(message.topic=="Column_Data02_02"):
         print(decrypt(private_key,(message.payload)))
@@ -199,4 +199,5 @@ sub.callback(on_message_print, ["IoTD01/encrypted","IoTD02/encrypted","IoTD03/en
                                 "EDC_Q_Column_Data01_01","Column_Data02_01","Column_Data03_01",
                                 "EDC_Q_Column_Data01_02","Column_Data02_02","Column_Data03_02",
                                 "signature_node01","verifier_to_validator_for_VO",
+                                "Node_Q_Column_Range01_01",
                                 "exit"], hostname=HOST, port=PORT)

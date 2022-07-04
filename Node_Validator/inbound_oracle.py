@@ -25,7 +25,8 @@ contract = w3.eth.contract(address = contract_address,abi = abi)
 
 def push_data(x):
     # print("Hash    :",x)
-    nonce =w3.eth.getTransactionCount(wallet_address)
+    # nonce =w3.eth.getTransactionCount(wallet_address)
+    nonce =w3.eth.get_transaction_count(wallet_address)
     # print("nonce ", nonce)
     txn_dict = contract.functions.set(x).buildTransaction({
         'chainId':5777,

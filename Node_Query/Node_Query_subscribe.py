@@ -27,18 +27,19 @@ import hashlib
 no_of_devices =3    # tells the number of devices to collect data from
 
 # Load the Keys
-with open('data/EDC_Query_pvt.pem', 'r') as f:
+with open('data/Node_Query_pvt.pem', 'r') as f:
     private_key = RSA.importKey(f.read())
-with open('data/EDC_Query_pub.pem', 'r') as f:
+with open('data/Node_Query_pub.pem', 'r') as f:
     public_key = RSA.importKey(f.read())
-with open('data/EDC_Validator_pub.pem', 'r') as f:
-    public_key_EDC_Validator = RSA.importKey(f.read())
-with open('data/IoTD01_pub.pem', 'r') as f:
-    pubkey_node01 = RSA.importKey(f.read())
-with open('data/IoTD02_pub.pem', 'r') as f:
-    pub_key02 = RSA.importKey(f.read())
-with open('data/IoTD03_pub.pem', 'r') as f:
-    pub_key03 = RSA.importKey(f.read())
+with open('data/Node_Validator_pub.pem', 'r') as f:
+    Node_validator_pub = RSA.importKey(f.read())
+with open('data/Node_01_pub.pem', 'r') as f:
+    Node_01_pub = RSA.importKey(f.read())
+with open('data/Node_02_pub.pem', 'r') as f:
+    Node_02_pub = RSA.importKey(f.read())
+with open('data/Node_03_pub.pem', 'r') as f:
+    Node_03_pub = RSA.importKey(f.read())
+
 
 
 #Encryption and Decryption
@@ -63,7 +64,7 @@ def verify(pub,message,signature):
     h.update(message.encode())
     try:
         pkcs1_15.new(pub).verify(h, signature)
-        print(message)
+        # print(message)
         # publishResult(str(dtm.datetime.now()),"verify_time")
         # prepareForPublish1(hashing_details(message),topic,display_key)
         return True
@@ -106,8 +107,8 @@ def on_message_print(client, userdata, message):
         mess,signature = splitTheMessage(message.payload)
         # print(message)
         # print(mess)
-        verify(pubkey_node01,mess,signature)
-        # print(mess)
+        if verify(Node_01_pub,mess,signature):
+            print(mess)
     elif(message.topic=="general_data_node02"):
         print(mess)
     elif(message.topic=="general_data_node03"):
@@ -117,7 +118,8 @@ def on_message_print(client, userdata, message):
         mess,signature = splitTheMessage(message.payload)
         # print(message)
         # print(mess)
-        verify(pubkey_node01,mess,signature)
+        if verify(Node_01_pub,mess,signature):
+            print(mess)
     elif(message.topic=="Column_Data02_01"):
         print(mess)
     elif(message.topic=="Column_Data03_01"):
@@ -127,12 +129,17 @@ def on_message_print(client, userdata, message):
         mess,signature = splitTheMessage(message.payload)
         # print(message)
         # print(mess)
-        verify(pubkey_node01,mess,signature)
-        # print(mess)
+        if verify(Node_01_pub,mess,signature):
+            print(mess)
     elif(message.topic=="Column_Data02_02"):
         print(mess)
     elif(message.topic=="Column_Data03_02"):
         print(mess)
+    elif(message.topic=="Node01_Co_Range01_01"):
+        # print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+        mess,signature = splitTheMessage(message.payload)
+        if verify(Node_01_pub,mess,signature):
+            print(mess)
     elif(message.topic=="exit"):
         client.disconnect()
 
@@ -141,4 +148,5 @@ sub.callback(on_message_print, ["IoTD01/Sensor_names","IoTD02/Sensor_names","IoT
                                 "general_data_node01","general_data_node02","general_data_node03",
                                 "Node01_Co_Data01_01","Column_Data02_01","Column_Data03_01",
                                 "Node01_Co_Data01_02","Column_Data02_02","Column_Data03_02",
+                                "Node01_Co_Range01_01",
                                 "exit"], hostname=HOST, port=PORT)

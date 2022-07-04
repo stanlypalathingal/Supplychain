@@ -21,7 +21,7 @@ from Crypto.Signature import pkcs1_15
 import hashlib
 
 # Load the keys
-with open('data/EDC_Display_pvt.pem', 'r') as f:
+with open('data/Node_storage_pvt.pem', 'r') as f:
     private_key = RSA.importKey(f.read())
 with open('data/Node_verifier_pub.pem', 'r') as f:
     Node_verifier_pub = RSA.importKey(f.read())
@@ -75,10 +75,12 @@ def data_to_DB(message):
     # result = hashlib.sha256(mess.encode()) 
     # hash=(result.hexdigest())
     # print(mess+","+hash)
-    # mydict={'Sensor':mess_temp[0],'Type':mess_temp[1],'Units':mess_temp[2],'time':mess_temp[3], 'Value':mess_temp[4],'Flag':mess_temp[5],'Hash':mess_temp[6]}
-    mydict = {'Order Date':mess_temp[0],'Origin Port':mess_temp[1],'Carrier':mess_temp[2], 'Service Level':mess_temp[3], 'Plant Code':mess_temp[4], 
-                'Destination Port':mess_temp[5], 'Unit quantity':mess_temp[6], 'Weight':mess_temp[7],'hash':mess_temp[8],
-                'on_chain_data':on_chain_data,'Txn_hash':hash_temp[0],'block_no':hash_temp[1],'block_hash':hash_temp[2]}
+    mydict={'Sensor':mess_temp[0],'Type':mess_temp[1],'Units':mess_temp[2],'time':mess_temp[3], 'Value':mess_temp[4],'Flag':mess_temp[5],'hash':mess_temp[6],
+            'on_chain_data':on_chain_data,'Txn_hash':hash_temp[0],'block_no':hash_temp[1],'block_hash':hash_temp[2]}
+
+    # mydict = {'Order Date':mess_temp[0],'Origin Port':mess_temp[1],'Carrier':mess_temp[2], 'Service Level':mess_temp[3], 'Plant Code':mess_temp[4], 
+    #             'Destination Port':mess_temp[5], 'Unit quantity':mess_temp[6], 'Weight':mess_temp[7],'hash':mess_temp[8],
+    #             'on_chain_data':on_chain_data,'Txn_hash':hash_temp[0],'block_no':hash_temp[1],'block_hash':hash_temp[2]}
     print(mess+","+on_chain_data+","+hashes)
     # Insert the data to DB
     DisplayData.insert_one(mydict)
@@ -117,7 +119,7 @@ def on_message_print(client, userdata, message):
         received_message = decrypt(private_key,message.payload)
         print("received data to be verified   :", received_message)
         hash_value = hashing_details(received_message)
-        # print(hash_value)
+        print(hash_value)
         mongo_query_prepare= {"hash": hash_value}
 
         # Pymongo cursor does not get stored. THis is to check the presentc of value in the DB

@@ -27,14 +27,14 @@ today = date.today()
 
 # df = pd.DataFrame()
 # df = pd.read_csv("data/iotd.csv",delimiter=",",names=["Sensor","Type","Units","time","Flag","Value"])
-# df = pd.read_csv("data/test1.csv",delimiter=",", header=0)
-# df['time'] = pd.to_datetime(df['time'])
-
 df = pd.read_csv("data/test1.csv",delimiter=",", header=0)
-print(df.columns)
-a=list(input("Enter the date fileds, Use comma if there more than 1  ").split(','))
-for x in range(0,len(a)):
-    df[a[0]] = pd.to_datetime(df[a[0]],infer_datetime_format=True)
+df['time'] = pd.to_datetime(df['time'])
+
+# df = pd.read_csv("data/test1.csv",delimiter=",", header=0)
+# print(df.columns)
+# a=list(input("Enter the date fileds, Use comma if there more than 1  ").split(','))
+# for x in range(0,len(a)):
+#     df[a[0]] = pd.to_datetime(df[a[0]],infer_datetime_format=True)
 
 
 # function to publish
@@ -43,14 +43,14 @@ def publishResult(value,publish_topic):
     pb.single(publish_topic, value, 0, False, HOST, PORT)
 
 # Load the Keys
-with open('data/IoTD01_pvt.pem', 'r') as f:
+with open('data/Node_01_pvt.pem', 'r') as f:
     private_key = RSA.importKey(f.read())
 
-with open('data/EDC_Query_pub.pem', 'r') as f:
-    public_key_EDC_Query = RSA.importKey(f.read())
+with open('data/Node_Query_pub.pem', 'r') as f:
+    Node_query_pub = RSA.importKey(f.read())
 
-with open('data/EDC_Validator_pub.pem', 'r') as f:
-    public_key_EDC_Validator = RSA.importKey(f.read())
+with open('data/Node_Validator_pub.pem', 'r') as f:
+    Node_validator_pub = RSA.importKey(f.read())
 
 def encrypt(key,data):
     cipher = Cipher_PKCS1_v1_5.new(key)
@@ -58,8 +58,8 @@ def encrypt(key,data):
 
 # dataCollection(url)
 
-def prepareForPublish1(fileName,key,topic):
-    i=0
+def prepareForPublish1(fileName,key,topic,delay,drop):
+    i=drop  # purpose of drop is to avoid sending the column name when sending the data if 0 drop first coulmn
     with open(fileName,'r') as lines:
         row_reader = reader(lines)
         for row in row_reader:
@@ -73,12 +73,12 @@ def prepareForPublish1(fileName,key,topic):
             # THis is doen so that the column row won't come here
             if(i!=0):
                 publishResult(cipher_text_1+b'signature'+signature,topic)
-                time.sleep(1.5)
+                time.sleep(delay)
             i=1
     # publishResult(KIE.encrypt(("done").encode()),publish_topic)
 
 def prepareForPublishMessage(data,topic):
-    cipher_text_1 = encrypt(public_key_EDC_Query,data)
+    cipher_text_1 = encrypt(Node_query_pub,data)
     publishResult(cipher_text_1,topic)
     print(topic)
 
@@ -89,8 +89,8 @@ def sign(pvt,message):
     signature = signer.sign(digest)
     return signature
 
-# prepareForPublish1("data/iotd.csv",public_key_EDC_Validator,"IoTD01/encrypted")
-prepareForPublish1("data/test1.csv",public_key_EDC_Validator,"IoTD01/encrypted")
+# prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
+# prepareForPublish1("data/test1.csv",Node_validator_pub,"IoTD01/encrypted",0.5,0)
 
 def decrypt(key,data):
     decipher = Cipher_PKCS1_v1_5.new(key)
@@ -98,6 +98,7 @@ def decrypt(key,data):
 
 # this function return the ranges of values, and list of objects list of objects of a dataframe
 def findRange(df):
+    clearFiles()
     df_cols=df.columns
     df_col_str_combination=[]
     df_col_numeric_combination=[]
@@ -125,7 +126,14 @@ def findRange(df):
         # print(df_col_numeric_combination[y])
         agg_func_describe = {df_col_numeric_combination[y]: [min,max],dateColumn[0]: [min,max]}
         print(df.groupby(df_col_str_combination).agg(agg_func_describe).reset_index())
+        df.groupby(df_col_str_combination).agg(agg_func_describe).reset_index().to_csv("data/groupby_data.csv",mode='a+',index=False)
         print("\n")
+
+# function for clearing files of the real-time data
+def clearFiles():
+	f = open("data/groupby_data.csv", "w")
+	f.truncate()
+	f.close()
 
 # this deal with subscribing values from the mqtt
 def on_message_print(client, userdata, message):
@@ -142,12 +150,12 @@ def on_message_print(client, userdata, message):
         # print(message.topic)
         print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
         # publishResult("123","general_data_node01")
-        prepareForPublish1("data/test1.csv",public_key_EDC_Query,"general_data_node01")
+        prepareForPublish1("data/test1.csv",Node_query_pub,"general_data_node01",0,0)
         # prepareForPublishMessage("123","general_data_node01")
         # publishResult("123","general_data_node01")
     elif(message.topic=="EDC_V_N01_Co_Data01_01"):
         print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-        cipher_text_1 = encrypt(public_key_EDC_Query,str(df.columns.tolist()))
+        cipher_text_1 = encrypt(Node_query_pub,str(df.columns.tolist()))
         signature = sign(private_key,str(df.columns.tolist()))
         print(df.columns.tolist())
         # print(signature)
@@ -162,17 +170,21 @@ def on_message_print(client, userdata, message):
 
         df[cols].to_csv("data/cols1.csv",mode='w+',index=False,header= None)
         # print(df[cols][0:10])
-        prepareForPublish1("data/cols1.csv",public_key_EDC_Query,"Node01_Co_Data01_02")
-        # cipher_text_1 = encrypt(public_key_EDC_Query,str(df.columns.tolist()))
+        prepareForPublish1("data/cols1.csv",Node_query_pub,"Node01_Co_Data01_02",0,1)
+        # cipher_text_1 = encrypt(Node_query_pub,str(df.columns.tolist()))
         # publishResult(cipher_text_1,"Column_Data01_02")
-    elif(message.topic=="EDC_V_N01_Co_Range01_01"):
+    elif(message.topic=="Node_V_N01_Co_Range01_01"):
         print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
         findRange(df)
         # print(df['Type'].head(5))
+        prepareForPublish1("data/groupby_data.csv",Node_query_pub,"Node01_Co_Range01_01",0,1)
 
-topic01 = "EDC_Query01/sensors"
-topic02 = "EDC_V_N01_G_Data01"
-topic03 = "EDC_V_N01_Co_Data01_01"
-topic04 = "EDC_V_N01_Co_Data01_02"
+send_data = input("Send data to blockchain - yes/no ")
+if(send_data == "yes"):
+    # prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
+    prepareForPublish1("data/test1.csv",Node_validator_pub,"IoTD01/encrypted",0.5,0)
 
-sub.callback(on_message_print, [topic01,topic02,topic03,topic04], hostname=HOST, port=PORT)
+sub.callback(on_message_print, ["EDC_Query01/sensors",
+                                "EDC_V_N01_G_Data01","EDC_V_N01_Co_Data01_01","EDC_V_N01_Co_Data01_02",
+                                "Node_V_N01_Co_Range01_01"], hostname=HOST, port=PORT)
+                                
