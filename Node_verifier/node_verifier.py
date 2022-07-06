@@ -12,10 +12,11 @@ import threading
 # HOST = sys.argv[1]  # for accepting the ip dynamically
 HOST='127.0.0.1'
 PORT = 1883
+print_result =input("print the result  yes/no   ")
 
 class subscribe(threading.Thread):
     def run(self):
-        call(["python3", "Node_verifier_subscribe.py",HOST])
+        call(["python3", "Node_verifier_subscribe.py",print_result])
 subs = subscribe()
 subs.start()
 

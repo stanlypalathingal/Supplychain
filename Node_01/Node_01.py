@@ -182,7 +182,7 @@ def on_message_print(client, userdata, message):
 send_data = input("Send data to blockchain - yes/no ")
 if(send_data == "yes"):
     # prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
-    prepareForPublish1("data/test1.csv",Node_validator_pub,"IoTD01/encrypted",0.5,0)
+    prepareForPublish1("data/test1.csv",Node_validator_pub,"IoTD01/encrypted",0,0)
 
 sub.callback(on_message_print, ["EDC_Query01/sensors",
                                 "EDC_V_N01_G_Data01","EDC_V_N01_Co_Data01_01","EDC_V_N01_Co_Data01_02",

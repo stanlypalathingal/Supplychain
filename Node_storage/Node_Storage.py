@@ -11,6 +11,7 @@ DisplayData = DisplayDB["supplychain_data"] # mongo table
 # import pandas as pd
 # import sys
 # import time
+print_result =input("print the result  yes/no   ")
 
 # *********** Cryptography Related Start ***********
 #pycryptodome for cryptography
@@ -119,7 +120,8 @@ def on_message_print(client, userdata, message):
         received_message = decrypt(private_key,message.payload)
         print("received data to be verified   :", received_message)
         hash_value = hashing_details(received_message)
-        print(hash_value)
+        if(print_result=="yes"):
+            print(hash_value)
         mongo_query_prepare= {"hash": hash_value}
 
         # Pymongo cursor does not get stored. THis is to check the presentc of value in the DB
@@ -132,15 +134,17 @@ def on_message_print(client, userdata, message):
         mongo_query_execute=DisplayData.find(mongo_query_prepare)
         for x in mongo_query_execute:
             # print(x)
-            print("On-chain Data     :", x["on_chain_data"])
-            print("Transaction hash  :", x["Txn_hash"])  # return the same result as that of the result variable
-            print("block hash        :", x["block_hash"])
-            print("block Number :",x["block_no"])
+            if(print_result == "yes"):
+                print("On-chain Data     :", x["on_chain_data"])
+                print("Transaction hash  :", x["Txn_hash"])  # return the same result as that of the result variable
+                print("block hash        :", x["block_hash"])
+                print("block Number :",x["block_no"])
+                print("\n")
             # sending_hash = x["Txn_hash"]+","+x["block_no"]+","+x["block_hash"]
             sending_hash = x["on_chain_data"]+","+ x["Txn_hash"]+","+x["block_no"]+","+x["block_hash"]
             cipher_text = encrypt(Node_verifier_pub,sending_hash)
             signature = sign(private_key,sending_hash)
             publishResult(cipher_text+b'signature'+signature,"storage_to_verifier_VO")
-    print("\n")
+    
 sub.callback(on_message_print, ["Validator_Display_01/encrypted","Validator_Display_02/encrypted","Validator_Display_02/encrypted",
                                 "verifier_to_storage_for_VO"], hostname=HOST, port=PORT)

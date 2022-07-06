@@ -1,4 +1,5 @@
 import json
+import sys
 # *********** Cryptography Related Start ***********
 #pycryptodome for cryptography
 from Crypto.PublicKey import RSA
@@ -62,7 +63,7 @@ import paho.mqtt.subscribe as sub
 # HOST = sys.argv[1]  # for accepting the ip dynamically
 HOST='127.0.0.1'
 PORT = 1883
-
+print_result = sys.argv[1]
 # function to publish
 def publishResult(value,publish_topic):
     pb.single(publish_topic, value, 0, False, HOST, PORT)
@@ -77,15 +78,17 @@ def prepareForPublish1(detail,topic,key):
 # global txn_data,block_hash,block_no
 def on_message_print(client, userdata, message):
     if(message.topic=="storage_to_verifier_VO"):
-        print("Received VO")
+        print("Received VO_s")
         # print(decrypt())
         mess,signature = splitTheMessage(message.payload)
         if(verify(public_key_Node_Display,mess,signature)):
             on_chain_data,txn_data,block_no,block_hash = mess.split(",")
-            print("Data added in Chain   :",on_chain_data)
-            print("Transaction hash  :",txn_data)
-            print("block hash        :",block_hash)
-            print("block Number :",block_no)
+            if(print_result=="yes"):
+                print("Data added in Chain   :",on_chain_data)
+                print("Transaction hash  :",txn_data)
+                print("block hash        :",block_hash)
+                print("block Number :",block_no)
+                print("\n")
             VO={"On_chain_data":on_chain_data,"Transaction_hash":txn_data,"block_hash":block_hash,"block_no":block_no}
             with open('VO_storage.json', 'w+') as fp:
                 json.dump(VO, fp)
@@ -94,9 +97,9 @@ def on_message_print(client, userdata, message):
             # print(df.columns.tolist())
             # print(signature)
             publishResult(cipher_text+b'signature'+signature,"verifier_to_validator_for_VO")
-        print("\n")
+        
     elif(message.topic =="validator_to_verifier_with_VO"):
-        print("VO received from Validator")
+        print("Received VO_b")
         mess,signature = splitTheMessage(message.payload)
         # print(mess)
         with open('VO_storage.json') as f:
@@ -107,11 +110,12 @@ def on_message_print(client, userdata, message):
 
         if(verify(public_key_Node_Validator,mess,signature)):
             on_chain_data,block_no_validator,block_hash_validator = mess.split(",")
-            print("Data added in Chain   :",on_chain_data)
-            print("block hash        :",block_hash_validator)
-            print("block Number :", block_no_validator)
+            if(print_result=="yes"):
+                print("Data added in Chain   :",on_chain_data)
+                print("block hash        :",block_hash_validator)
+                print("block Number :", block_no_validator)
             if on_chain_data_storage==on_chain_data and block_hash_storage == block_hash_validator:
-                print ("The details are correct in the blockchain. \n Verification complete")
+                print ("The details are correct in the blockchain.\nVerification complete")
         print("\n")
     elif(message.topic =="storage_to_verifier_No_VO"):
         mess,signature = splitTheMessage(message.payload)

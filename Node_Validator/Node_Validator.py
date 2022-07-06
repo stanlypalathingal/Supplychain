@@ -8,9 +8,10 @@ import datetime as dtm
 
 from inbound_oracle import *
 
-# HOST = sys.argv[1]  # for accepting the ip dynamically
+# print_result = sys.argv[1]  # for accepting the ip dynamically
 HOST='127.0.0.1'
 PORT = 1883
+print_result =input("print the result  yes/no   ")
 
 #pycryptodome for cryptography
 from Crypto.PublicKey import RSA
@@ -110,7 +111,7 @@ def on_message_print(client, userdata, message):
         print(mess)
         # verify_blockchain(Node01_pub,mess,signature,Node_storage_pub,"Validator_Display_01/encrypted")
         if(verify_blockchain(Node01_pub,mess,signature)):
-            on_chain_data,txn_data,block_no,block_hash = push_data(hashing_details(mess))
+            on_chain_data,txn_data,block_no,block_hash = push_data(hashing_details(mess),print_result)
             sending_message = mess+","+hashing_details(mess)
             sending_hash = txn_data+","+str(block_no)+","+block_hash
             cipher_text1 = encrypt(Node_storage_pub,sending_message)
@@ -188,7 +189,7 @@ def on_message_print(client, userdata, message):
         if(verify_blockchain(Node_verifier_pub,mess,signature)):
             # print(mess)
             print("received request for VO")
-            on_chain_data,block_hash_validator,block_no_validator = verification_object(mess)
+            on_chain_data,block_hash_validator,block_no_validator = verification_object(mess,print_result)
             sending_hash1 = on_chain_data+","+str(block_no_validator)+","+block_hash_validator
             cipher_text1 = encrypt(Node_verifier_pub,sending_hash1)
             signature = sign(private_key,sending_hash1)

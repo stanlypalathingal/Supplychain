@@ -23,7 +23,7 @@ wallet_private_key = config['wallet_private_key']
 wallet_address = config['wallet_address']
 contract = w3.eth.contract(address = contract_address,abi = abi)
 
-def push_data(x):
+def push_data(x,print_result):
     # print("Hash    :",x)
     # nonce =w3.eth.getTransactionCount(wallet_address)
     nonce =w3.eth.get_transaction_count(wallet_address)
@@ -44,14 +44,14 @@ def push_data(x):
 
     # Wait for a receipt
     tx_receipt = w3.eth.getTransactionReceipt(result)
-
-    print("data to added in-chain :         ",x)
-    print("Data added in Chain   :",txn_dict["data"])
-    print("Transaction hash  :", tx_receipt["transactionHash"].hex())  # return the same result as that of the result variable
-    print("block hash        :", tx_receipt["blockHash"].hex())
-    print("Sender      :", tx_receipt["from"])
-    print("Receiver    :", tx_receipt["to"])
-    print("block Number :",tx_receipt["blockNumber"])
+    if(print_result == "yes"):
+        print("data to added in-chain :         ",x)
+        print("Data added in Chain   :",txn_dict["data"])
+        print("Transaction hash  :", tx_receipt["transactionHash"].hex())  # return the same result as that of the result variable
+        print("block hash        :", tx_receipt["blockHash"].hex())
+        print("Sender      :", tx_receipt["from"])
+        print("Receiver    :", tx_receipt["to"])
+        print("block Number :",tx_receipt["blockNumber"])
 
     return txn_dict["data"],tx_receipt["transactionHash"].hex(),tx_receipt["blockNumber"],tx_receipt["blockHash"].hex()
     # count = 0
@@ -63,12 +63,13 @@ def push_data(x):
     #     tx_receipt ="failed"
     #     return(tx_receipt)
 
-def verification_object(txn_hash):
+def verification_object(txn_hash,print_result):
     # print(txn_hash)
     vo_data= w3.eth.getTransaction(txn_hash)
     # print(vo_data)
-    print("Data added in Chain   :",vo_data["input"])
-    print("Transaction hash  :", vo_data["hash"].hex())  # return the same result as that of the result variable
-    print("block hash        :", vo_data["blockHash"].hex())
-    print("block Number :",vo_data["blockNumber"])
+    if(print_result == "yes"):
+        print("Data added in Chain   :",vo_data["input"])
+        print("Transaction hash  :", vo_data["hash"].hex())  # return the same result as that of the result variable
+        print("block hash        :", vo_data["blockHash"].hex())
+        print("block Number :",vo_data["blockNumber"])
     return vo_data["input"],vo_data["blockHash"].hex(),vo_data["blockNumber"]
