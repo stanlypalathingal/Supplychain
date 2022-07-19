@@ -4,7 +4,7 @@ import time
 import sys
 import os
 from csv import reader
-from datetime import date
+from datetime import date, datetime
 import datetime as day
 from subprocess import call
 import threading
@@ -25,15 +25,14 @@ subs.start()
 
 no_of_devices =3    # tells the number of devices to collect data from
 
+# *****************************************************************************************************************************************************
+                                            # *********** Cryptography Related Start ***********
+# *****************************************************************************************************************************************************
 #pycryptodome for cryptography
 from Crypto.PublicKey import RSA
 from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
 from Crypto.Hash import SHA1
 from Crypto.Signature import pkcs1_15
-
-# function to 
-def publishResult(value,publish_topic):
-    pb.single(publish_topic, value, 0, False, HOST, PORT)
 
 # Load the Keys
 with open('data/Node_Query_pvt.pem', 'r') as f:
@@ -48,6 +47,8 @@ with open('data/Node_02_pub.pem', 'r') as f:
     Node_02_pub = RSA.importKey(f.read())
 with open('data/Node_03_pub.pem', 'r') as f:
     Node_03_pub = RSA.importKey(f.read())
+with open('data/Cloud_ADS_pub.pem', 'r') as f:
+    Cloud_ADS_pub = RSA.importKey(f.read())
 
 #Encryption adn Decryption
 def encrypt(key,data):
@@ -56,6 +57,25 @@ def encrypt(key,data):
 def decrypt(key,data):
     decipher = Cipher_PKCS1_v1_5.new(key)
     return decipher.decrypt(data, None).decode()
+
+def sign(pvt,message):
+    digest = SHA1.new()
+    digest.update(message.encode())
+    signer = pkcs1_15.new(pvt)
+    signature = signer.sign(digest)
+    return signature
+
+# *****************************************************************************************************************************************************
+                                            # *********** Cryptography Related End ***********
+# *****************************************************************************************************************************************************
+
+# *****************************************************************************************************************************************************
+                                            # *********** MQTT Related Start ***********
+# *****************************************************************************************************************************************************
+
+# function to 
+def publishResult(value,publish_topic):
+    pb.single(publish_topic, value, 0, False, HOST, PORT)
 
 #publish and Subscribe
 def prepareForPublish1(detail,topic,key):
@@ -72,6 +92,9 @@ def askSensorDetails():
             prepareForPublish1("Sensor_names","EDC_Query0"+str(x)+"/sensors",pub_key)
             # print("EDC_Query0"+str(x)+"/sensors")
 
+# *****************************************************************************************************************************************************
+                                            # *********** MQTT Related End ***********
+# *****************************************************************************************************************************************************
 # topic01 = "IoTD01/Sensor_names"
 # topic02 = "IoTD02/Sensor_names"
 # topic03 = "IoTD03/Sensor_names"
@@ -86,22 +109,23 @@ def askSensorDetails():
 # sub.callback(on_message_print, [topic01,topic02,topic03,topic04,topic05,topic06], hostname=HOST, port=PORT)
 
 def askForOptions():
-    print("1. General data from multiple Nodes")
+    print("1. General data")
     print("2. Get specific data from the nodes")
-    print("3. Get range data of attributes from the nodes")
+    print("3. Get date range data ")
     option1 = input("Enter the option  ")
     if(option1==str(1)):
-        print("1. Node01")
-        print("2. Node02")
-        print("3. Node03")
-        a=list(map(int,input("Enter the option  ").split()))
-        for x in range(0,len(a)):
-            if(a[x]==1):
-                prepareForPublish1("Node01","EDC_Q_to_V_GeneralData01",Node_validator_pub)
-            elif(a[x]==2):
-                prepareForPublish1("Node02","EDC_Q_to_V_GeneralData02",Node_validator_pub)
-            elif(a[x]==3):
-                prepareForPublish1("Node03","EDC_Q_to_V_GeneralData03",Node_validator_pub)
+        prepareForPublish1("some data","NQ_to_CADS_GeneralData01",Cloud_ADS_pub)
+        # print("1. Node01")
+        # print("2. Node02")
+        # print("3. Node03")
+        # a=list(map(int,input("Enter the option  ").split()))
+        # for x in range(0,len(a)):
+        #     if(a[x]==1):
+        #         prepareForPublish1("some data","NQ_to_CADS_GeneralData01",Cloud_ADS_pub)
+        #     elif(a[x]==2):
+        #         prepareForPublish1("Node02","EDC_Q_to_V_GeneralData02",Cloud_ADS_pub)
+        #     elif(a[x]==3):
+        #         prepareForPublish1("Node03","EDC_Q_to_V_GeneralData03",Cloud_ADS_pub)
     elif(option1==str(2)):
         print("Enter the node to get the column details")
         print("1. Node01")
@@ -110,11 +134,11 @@ def askForOptions():
         a=list(map(int,input("Enter the option  ").split()))
         for x in range(0,len(a)):
             if(a[x]==1):
-                prepareForPublish1("Node01","EDC_Q_Column_Data01_01",Node_validator_pub)
+                prepareForPublish1("Node01","EDC_Q_Column_Data01_01",Cloud_ADS_pub)
             elif(a[x]==2):
-                prepareForPublish1("Node02","EDC_Q_Column_Data02_01",Node_validator_pub)
+                prepareForPublish1("Node02","EDC_Q_Column_Data02_01",Cloud_ADS_pub)
             elif(a[x]==3):
-                prepareForPublish1("Node03","EDC_Q_Column_Data03_01",Node_validator_pub)
+                prepareForPublish1("Node03","EDC_Q_Column_Data03_01",Cloud_ADS_pub)
         time.sleep(1)
         optionCol_01=input("Get the columns - y/n :  ")
         if(optionCol_01=="y"):
@@ -122,24 +146,35 @@ def askForOptions():
             for x in range(0,len(b)):
                 if(b[x]==1):
                     cols1=input("Enter the columns with a space  ")
-                    prepareForPublish1(cols1,"EDC_Q_Column_Data01_02",Node_validator_pub)
+                    prepareForPublish1(cols1,"EDC_Q_Column_Data01_02",Cloud_ADS_pub)
                 elif(b[x]==2):
-                    prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",Node_validator_pub)
+                    prepareForPublish1("PER_AIRMON_MESH1911150","EDC_Query_Column_Data02_01",Cloud_ADS_pub)
                 elif(b[x]==3):
-                    prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",Node_validator_pub)
+                    prepareForPublish1("PER_EMOTE_1902","EDC_Query_Column_Data03_01",Cloud_ADS_pub)
     elif(option1==str(3)):
-        print("Enter the node to get the column details")
-        print("1. Node01")
-        print("2. Node02")
-        print("3. Node03")
-        a=list(map(int,input("Enter the option  ").split()))
-        for x in range(0,len(a)):
-            if(a[x]==1):
-                prepareForPublish1("Node01","Node_Q_Column_Range01_01",Node_validator_pub)
-            elif(a[x]==2):
-                prepareForPublish1("Node02","EDC_Q_Column_Range02_01",Node_validator_pub)
-            elif(a[x]==3):
-                prepareForPublish1("Node03","EDC_Q_Column_Range03_01",Node_validator_pub)
+        date1 = input("Starting date    ")
+        date2 = input("Ending date  ")
+        cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2))
+        print(cipher_text)
+        
+        signature = sign(private_key,date1+","+date2)
+        print(signature)
+        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_Date_range_01")
+
+        # print(datetime.strptime(date1, '%Y-%m-%d %H:%M:%S'))
+        # print(datetime.strptime(date2, '%Y-%m-%d %H:%M:%S'))
+        # print("Enter the node to get the column details")
+        # print("1. Node01")
+        # print("2. Node02")
+        # print("3. Node03")
+        # a=list(map(int,input("Enter the option  ").split()))
+        # for x in range(0,len(a)):
+        #     if(a[x]==1):
+        #         prepareForPublish1("Node01","Node_Q_Column_Range01_01",Cloud_ADS_pub)
+        #     elif(a[x]==2):
+        #         prepareForPublish1("Node02","EDC_Q_Column_Range02_01",Cloud_ADS_pub)
+        #     elif(a[x]==3):
+        #         prepareForPublish1("Node03","EDC_Q_Column_Range03_01",Cloud_ADS_pub)
         time.sleep(1)
         # optionCol_01=input("Get the columns - y/n :  ")
         # if(optionCol_01=="y"):

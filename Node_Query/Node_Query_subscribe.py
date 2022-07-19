@@ -17,6 +17,9 @@ import paho.mqtt.subscribe as sub
 HOST='127.0.0.1'
 PORT = 1883
 
+# *****************************************************************************************************************************************************
+                                            # *********** Cryptography Related Start ***********
+# *****************************************************************************************************************************************************
 #pycryptodome for cryptography
 from Crypto.PublicKey import RSA
 from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
@@ -39,7 +42,8 @@ with open('data/Node_02_pub.pem', 'r') as f:
     Node_02_pub = RSA.importKey(f.read())
 with open('data/Node_03_pub.pem', 'r') as f:
     Node_03_pub = RSA.importKey(f.read())
-
+with open('data/Cloud_ADS_pub.pem', 'r') as f:
+    Cloud_ADS_pub = RSA.importKey(f.read())
 
 
 #Encryption and Decryption
@@ -71,12 +75,31 @@ def verify(pub,message,signature):
     except (ValueError, TypeError):
         return False
 
+def hashing_details(mess):
+    result = hashlib.sha256(mess.encode()) 
+    hash=(result.hexdigest())
+    return hash
+# *****************************************************************************************************************************************************
+                                            # *********** Cryptography Related End ***********
+# *****************************************************************************************************************************************************
+
 def splitTheMessage(mess):
     # print(mess)
     mess1=mess.split(b'signature')
     mess =(decrypt(private_key,(mess1[0])))
     return mess,mess1[1] # first variable is message and second variable is the
 
+def hash_verify(mess):
+    mess=mess.split(",")
+    result=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]+","+mess[5]
+    if(hashing_details(result) == mess[6]):     # mess[6] is the hash value from cloud_cds
+        print(result)
+    elif(hashing_details(result) != mess[6]):
+        print("Hash not verified of ",result)
+
+# *****************************************************************************************************************************************************
+                                            # *********** MQTT Related Start ***********
+# *****************************************************************************************************************************************************
 # function to publish
 def publishResult(value,publish_topic):
     pb.single(publish_topic, value, 0, False, HOST, PORT)
@@ -140,6 +163,10 @@ def on_message_print(client, userdata, message):
         mess,signature = splitTheMessage(message.payload)
         if verify(Node_01_pub,mess,signature):
             print(mess)
+    elif(message.topic=="CADS_to_NQ_GeneralData01"):
+        mess,signature = splitTheMessage(message.payload)
+        if verify(Cloud_ADS_pub,mess,signature):
+           hash_verify(mess)
     elif(message.topic=="exit"):
         client.disconnect()
 
@@ -149,4 +176,9 @@ sub.callback(on_message_print, ["IoTD01/Sensor_names","IoTD02/Sensor_names","IoT
                                 "Node01_Co_Data01_01","Column_Data02_01","Column_Data03_01",
                                 "Node01_Co_Data01_02","Column_Data02_02","Column_Data03_02",
                                 "Node01_Co_Range01_01",
+                                "CADS_to_NQ_GeneralData01",
                                 "exit"], hostname=HOST, port=PORT)
+
+# *****************************************************************************************************************************************************
+                                            # *********** MQTT Related End ***********
+# *****************************************************************************************************************************************************

@@ -13,6 +13,36 @@ HOST='127.0.0.1'
 PORT = 1883
 print_result =input("print the result  yes/no   ")
 
+# *****************************************************************************************************************************************************
+                                            # *********** MongoDB Related Start ***********
+# *****************************************************************************************************************************************************
+from pymongo import MongoClient
+# Mongodb connection
+# client = MongoClient(HOST, 27017) # monog 
+client = MongoClient('localhost', 27017)
+DisplayDB = client["Valiidator_data"]     #mongo Database
+DisplayData = DisplayDB["Onchain_data"] # mongo table
+
+def data_to_DB(message):
+    # mess,hashes,on_chain_data = splitTheMessage(message.payload)
+    mess_temp=message.split(",")
+    # hash_temp=hashes.split(",")
+    # result = hashlib.sha256(mess.encode()) 
+    # hash=(result.hexdigest())
+    # print(mess+","+hash)
+    mydict={'Sensor':mess_temp[0],'Type':mess_temp[1],'Units':mess_temp[2],'time':mess_temp[3], 'Value':mess_temp[4],'Flag':mess_temp[5],'hash':mess_temp[6]}
+
+    # Insert the data to DB
+    DisplayData.insert_one(mydict)
+
+# *****************************************************************************************************************************************************
+                                                # *********** MongoDB Related End ***********
+# *****************************************************************************************************************************************************
+
+
+# *****************************************************************************************************************************************************
+                                            # *********** Cryptography Related Start ***********
+# *****************************************************************************************************************************************************
 #pycryptodome for cryptography
 from Crypto.PublicKey import RSA
 from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
@@ -80,6 +110,20 @@ def verify_blockchain(pub,message,signature):
     except (ValueError, TypeError):
         return False
 
+def hashing_details(mess):
+    # print(mess)
+    result = hashlib.sha256(mess.encode()) 
+    hash=(result.hexdigest())
+    return hash
+
+# *****************************************************************************************************************************************************
+                                                # *********** Cryptography Related End ***********
+# *****************************************************************************************************************************************************
+
+
+# *****************************************************************************************************************************************************
+                                            # *********** MQTT Related Start ***********
+# *****************************************************************************************************************************************************
 # function to publish
 def publishResult(value,publish_topic):
     pb.single(publish_topic, value, 0, False, HOST, PORT)
@@ -89,11 +133,7 @@ def prepareForPublish1(detail,topic,key):
     cipher_text = encrypt(key,detail)
     publishResult(cipher_text,topic)
 
-def hashing_details(mess):
-    # print(mess)
-    result = hashlib.sha256(mess.encode()) 
-    hash=(result.hexdigest())
-    return hash
+
 
 # This function split the byte string of data and signature from data nodes.
 def splitTheMessage(mess):
@@ -118,7 +158,8 @@ def on_message_print(client, userdata, message):
             cipher_text2 = encrypt(Node_storage_pub,sending_hash)
             cipher_text3 = encrypt(Node_storage_pub,on_chain_data)
             # print(sending_message)
-            publishResult(cipher_text1+b'message'+cipher_text2+b'message'+cipher_text3,"Validator_Display_01/encrypted")
+            publishResult(cipher_text1+b'message'+cipher_text2+b'message'+cipher_text3,"Validator_Display_01/encrypted") # the message is used here as split key point used in the receiver
+            data_to_DB(sending_message)
             print("\n")
        # print(hashing_details(mess))
         # if(message.topic=="signature_node01"):
@@ -202,3 +243,7 @@ sub.callback(on_message_print, ["IoTD01/encrypted","IoTD02/encrypted","IoTD03/en
                                 "signature_node01","verifier_to_validator_for_VO",
                                 "Node_Q_Column_Range01_01",
                                 "exit"], hostname=HOST, port=PORT)
+
+# *****************************************************************************************************************************************************
+                                            # *********** MQTT Related End ***********
+# *****************************************************************************************************************************************************
