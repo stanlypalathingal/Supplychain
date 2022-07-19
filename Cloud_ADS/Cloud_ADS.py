@@ -104,20 +104,16 @@ def splitTheMessage(mess):
     return mess_1,mess_2,mess_3 # first variable is message and second variable is the
 
 def splitTheMessage1(mess):
-    print(mess)
     mess1=mess.split(b'signature')
-    # print(mess1)
-    # print(mess1[0])
     mess =(decrypt(private_key,(mess1[0])))
-    # print(mess)
-    return mess,mess1[1] # first variable is message and second variable is the
+    return mess,mess1[1] # first variable is message and second variable is the signature
 
 # *****************************************************************************************************************************************************
                                                 # *********** Cryptography Related End ***********
 # *****************************************************************************************************************************************************
 
 
-## *****************************************************************************************************************************************************
+# *****************************************************************************************************************************************************
                                             # *********** MQTT Related Start ***********
 # *****************************************************************************************************************************************************
 import paho.mqtt.subscribe as sub
@@ -126,15 +122,6 @@ import paho.mqtt.publish as pb
 HOST='127.0.0.1'
 PORT = 1883
 
-# f = open("data/data.csv", "w+")
-# f.truncate()
-# f.close()
-# print("client created")
-    
-topic01 = "Validator_Display_01/encrypted"
-topic02 = "Validator_Display_02/encrypted"
-topic03 = "Validator_Display_03/encrypted"
-topic04 = "verifier_to_display_for VO"
 
 # function to publish
 def publishResult(value,publish_topic):
@@ -144,10 +131,16 @@ def on_message_print(client, userdata, message):
     # print(message)
     if(message.topic == "Validator_Display_01/encrypted"):
         data_to_DB(message)
-    elif(message.topic =="Validator_Display_01/encrypted"):
-        data_to_DB(message)
-    elif(message.topic =="Validator_Display_01/encrypted"):
-        data_to_DB(message)
+    # elif(message.topic =="Validator_Display_01/encrypted"):
+    #     data_to_DB(message)
+    # elif(message.topic =="Validator_Display_01/encrypted"):
+    #     data_to_DB(message)
+
+
+# *****************************************************************************************************************************************************
+                                            # *********** Verification Object Related Start ***********
+# *****************************************************************************************************************************************************
+
     elif(message.topic =="verifier_to_storage_for_VO"):
         received_message = decrypt(private_key,message.payload)
         print("received data to be verified   :", received_message)
@@ -177,32 +170,66 @@ def on_message_print(client, userdata, message):
             cipher_text = encrypt(Node_verifier_pub,sending_hash)
             signature = sign(private_key,sending_hash)
             publishResult(cipher_text+b'signature'+signature,"storage_to_verifier_VO")
+
+# *****************************************************************************************************************************************************
+                                            # *********** Verification Object Related End ***********
+# *****************************************************************************************************************************************************
+
+
+# *****************************************************************************************************************************************************
+                                            # *********** Simple query Related Start ***********
+# *****************************************************************************************************************************************************
+    
+    # Get some general data
     elif(message.topic=="NQ_to_CADS_GeneralData01"):
-        print("Received Query request for "+decrypt(private_key,(message.payload)))
-        mongo_query_prepare_general={"Sensor":"PER_AIRMON_MESH1911150"}
-        for x in DisplayData.find(mongo_query_prepare_general):
-            general_result = x["Sensor"]+","+x["Type"]+","+x["Units"]+","+x["time"]+","+x["Value"]+","+x["Flag"]+","+x["hash"]
-            # print(general_result)
-            cipher_text = encrypt(Node_query_pub,general_result)
-            signature = sign(private_key,general_result)
-            publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_GeneralData01")
-        # prepareForPublish1("Node01","EDC_V_N01_G_Data01",Node01_pub)
-        # print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-    elif(message.topic=="NQ_to_CADS_Date_range_01"):
-        # print("Received Query request for "+decrypt(private_key,(message.payload)))
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
-            print(mess)
-        # mongo_query_prepare_general={"Sensor":"PER_AIRMON_MESH1911150"}
-        # for x in DisplayData.find(mongo_query_prepare_general):
-        #     general_result = x["Sensor"]+","+x["Type"]+","+x["Units"]+","+x["time"]+","+x["Value"]+","+x["Flag"]+","+x["hash"]
-        #     # print(general_result)
-        #     cipher_text = encrypt(Node_query_pub,general_result)
-        #     signature = sign(private_key,general_result)
-        #     publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_GeneralData01")
+            print("Received Query request for ",mess)
+            mongo_query_prepare_general={"Sensor":"PER_AIRMON_MESH1911150"} # kept this value as default
+            for x in DisplayData.find(mongo_query_prepare_general):
+                general_result = x["Sensor"]+","+x["Type"]+","+x["Units"]+","+x["time"]+","+x["Value"]+","+x["Flag"]+","+x["hash"]
+                # print(general_result)
+                cipher_text = encrypt(Node_query_pub,general_result)
+                signature = sign(private_key,general_result)
+                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_GeneralData01")
+    
+    # Get the range query of two datetime
+    elif(message.topic=="NQ_to_CADS_Date_range_01"):
+        mess,signature = splitTheMessage1(message.payload)
+        if(verify(Node_query_pub,mess,signature)):
+            dates = mess.split(",")
+            starting_date,ending_date = dates[0],dates[1]
+            print("Received Query request for data between ",starting_date, " and ", ending_date)
+            mongo_query_range_date={"time":{"$gt":starting_date,"$lte":ending_date}}
+            for x in DisplayData.find(mongo_query_range_date):
+                range_date = x["Sensor"]+","+x["Type"]+","+x["Units"]+","+x["time"]+","+x["Value"]+","+x["Flag"]+","+x["hash"]
+                # print(range_date)
+                cipher_text = encrypt(Node_query_pub,range_date)
+                signature = sign(private_key,range_date)
+                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_Range_date01")
+    
+    # Get datetime range quey of a particular variable
+    elif(message.topic=="NQ_to_CADS_Date_variable_01"):
+        mess,signature = splitTheMessage1(message.payload)
+        if(verify(Node_query_pub,mess,signature)):
+            dates = mess.split(",")
+            starting_date,ending_date,variable = dates[0],dates[1],dates[2]
+            print("Received Query request for data between ",starting_date, " and ", ending_date, " of variable  ",variable)
+            mongo_query_range_date={"Type":variable,"time":{"$gt":starting_date,"$lte":ending_date}}
+            for x in DisplayData.find(mongo_query_range_date):
+                range_date = x["Sensor"]+","+x["Type"]+","+x["Units"]+","+x["time"]+","+x["Value"]+","+x["Flag"]+","+x["hash"]
+                cipher_text = encrypt(Node_query_pub,range_date)
+                signature = sign(private_key,range_date)
+                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_Range_variable_01")
+
+# *****************************************************************************************************************************************************
+                                            # *********** Simple query Related End ***********
+# *****************************************************************************************************************************************************
+
 sub.callback(on_message_print, ["Validator_Display_01/encrypted","Validator_Display_02/encrypted","Validator_Display_02/encrypted",
                                 "NQ_to_CADS_GeneralData01",
                                 "NQ_to_CADS_Date_range_01",
+                                "NQ_to_CADS_Date_variable_01",
                                 "verifier_to_storage_for_VO"], hostname=HOST, port=PORT)
 
 # *****************************************************************************************************************************************************

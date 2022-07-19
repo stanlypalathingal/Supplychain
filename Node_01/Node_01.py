@@ -122,74 +122,71 @@ def prepareForPublish1(fileName,key,topic,delay,drop):
             # print(line)
             cipher_text_1 = encrypt(key,line)
             signature = sign(private_key,line)
-            # print(signature)
-            # publishResult(signature,"signature_node01")
             
             # THis is doen so that the column row won't come here
             if(i!=0):
                 publishResult(cipher_text_1+b'signature'+signature,topic)
                 time.sleep(delay)
             i=1
-    # publishResult(KIE.encrypt(("done").encode()),publish_topic)
 
 def prepareForPublishMessage(data,topic):
     cipher_text_1 = encrypt(Node_query_pub,data)
     publishResult(cipher_text_1,topic)
     print(topic)
 
-
-# this deal with subscribing values from the mqtt
-def on_message_print(client, userdata, message):
-    mess =(decrypt(private_key,(message.payload)))
-    # print(mess)
-    # print(message.topic)
-    if(message.topic=="EDC_Query01/sensors"):
-        print(mess)
-        # print("before publish")
-        prepareForPublishMessage(df['Sensor'].unique()[0],"IoTD01/Sensor_names")
-        print(df['Sensor'].unique()[0].encode())
-    elif(message.topic=="EDC_V_N01_G_Data01"):
-        # print(mess)
-        # print(message.topic)
-        print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-        # publishResult("123","general_data_node01")
-        prepareForPublish1("data/test1.csv",Node_query_pub,"general_data_node01",0,0)
-        # prepareForPublishMessage("123","general_data_node01")
-        # publishResult("123","general_data_node01")
-    elif(message.topic=="EDC_V_N01_Co_Data01_01"):
-        print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-        cipher_text_1 = encrypt(Node_query_pub,str(df.columns.tolist()))
-        signature = sign(private_key,str(df.columns.tolist()))
-        print(df.columns.tolist())
-        # print(signature)
-        publishResult(cipher_text_1+b'signature'+signature,"Node01_Co_Data01_01")
-        # publishResult(cipher_text_1,"Node01_Co_Data01_01")
-    elif(message.topic=="EDC_V_N01_Co_Data01_02"):
-        print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-        cols=mess.split()
-        # print(cols)
-        print(type(cols))
-        print("Send Data from the colums  ",cols)
-
-        df[cols].to_csv("data/cols1.csv",mode='w+',index=False,header= None)
-        # print(df[cols][0:10])
-        prepareForPublish1("data/cols1.csv",Node_query_pub,"Node01_Co_Data01_02",0,1)
-        # cipher_text_1 = encrypt(Node_query_pub,str(df.columns.tolist()))
-        # publishResult(cipher_text_1,"Column_Data01_02")
-    elif(message.topic=="Node_V_N01_Co_Range01_01"):
-        print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-        findRange(df)
-        # print(df['Type'].head(5))
-        prepareForPublish1("data/groupby_data.csv",Node_query_pub,"Node01_Co_Range01_01",0,1)
-
 send_data = input("Send data to blockchain - yes/no ")
 if(send_data == "yes"):
     # prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
     prepareForPublish1("data/test1.csv",Node_validator_pub,"IoTD01/encrypted",0.5,0)
 
-sub.callback(on_message_print, ["EDC_Query01/sensors",
-                                "EDC_V_N01_G_Data01","EDC_V_N01_Co_Data01_01","EDC_V_N01_Co_Data01_02",
-                                "Node_V_N01_Co_Range01_01"], hostname=HOST, port=PORT)
+
+# this deal with subscribing values from the mqtt
+# def on_message_print(client, userdata, message):
+#     mess =(decrypt(private_key,(message.payload)))
+#     # print(mess)
+#     # print(message.topic)
+#     if(message.topic=="EDC_Query01/sensors"):
+#         print(mess)
+#         # print("before publish")
+#         prepareForPublishMessage(df['Sensor'].unique()[0],"IoTD01/Sensor_names")
+#         print(df['Sensor'].unique()[0].encode())
+#     elif(message.topic=="EDC_V_N01_G_Data01"):
+#         # print(mess)
+#         # print(message.topic)
+#         print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+#         # publishResult("123","general_data_node01")
+#         prepareForPublish1("data/test1.csv",Node_query_pub,"general_data_node01",0,0)
+#         # prepareForPublishMessage("123","general_data_node01")
+#         # publishResult("123","general_data_node01")
+#     elif(message.topic=="EDC_V_N01_Co_Data01_01"):
+#         print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+#         cipher_text_1 = encrypt(Node_query_pub,str(df.columns.tolist()))
+#         signature = sign(private_key,str(df.columns.tolist()))
+#         print(df.columns.tolist())
+#         # print(signature)
+#         publishResult(cipher_text_1+b'signature'+signature,"Node01_Co_Data01_01")
+#         # publishResult(cipher_text_1,"Node01_Co_Data01_01")
+#     elif(message.topic=="EDC_V_N01_Co_Data01_02"):
+#         print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+#         cols=mess.split()
+#         # print(cols)
+#         print(type(cols))
+#         print("Send Data from the colums  ",cols)
+
+#         df[cols].to_csv("data/cols1.csv",mode='w+',index=False,header= None)
+#         # print(df[cols][0:10])
+#         prepareForPublish1("data/cols1.csv",Node_query_pub,"Node01_Co_Data01_02",0,1)
+#         # cipher_text_1 = encrypt(Node_query_pub,str(df.columns.tolist()))
+#         # publishResult(cipher_text_1,"Column_Data01_02")
+#     elif(message.topic=="Node_V_N01_Co_Range01_01"):
+#         print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+#         findRange(df)
+#         # print(df['Type'].head(5))
+#         prepareForPublish1("data/groupby_data.csv",Node_query_pub,"Node01_Co_Range01_01",0,1)
+
+# sub.callback(on_message_print, ["EDC_Query01/sensors",
+#                                 "EDC_V_N01_G_Data01","EDC_V_N01_Co_Data01_01","EDC_V_N01_Co_Data01_02",
+#                                 "Node_V_N01_Co_Range01_01"], hostname=HOST, port=PORT)
 
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********

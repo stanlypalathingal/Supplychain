@@ -1,15 +1,15 @@
-import requests as r
-import pandas as pd
-import time
-import sys
-import os
-from datetime import datetime
-from csv import reader
-from datetime import date
-import datetime as day
+# import requests as r
+# import pandas as pd
+# import time
+# import sys
+# import os
+# from datetime import datetime
+# from csv import reader
+# from datetime import date
+# import datetime as day
 # from subprocess import call
 
-import paho.mqtt.client as mqtt
+# import paho.mqtt.client as mqtt
 import paho.mqtt.publish as pb
 import paho.mqtt.subscribe as sub
 
@@ -68,9 +68,6 @@ def verify(pub,message,signature):
     h.update(message.encode())
     try:
         pkcs1_15.new(pub).verify(h, signature)
-        # print(message)
-        # publishResult(str(dtm.datetime.now()),"verify_time")
-        # prepareForPublish1(hashing_details(message),topic,display_key)
         return True
     except (ValueError, TypeError):
         return False
@@ -87,8 +84,9 @@ def splitTheMessage(mess):
     # print(mess)
     mess1=mess.split(b'signature')
     mess =(decrypt(private_key,(mess1[0])))
-    return mess,mess1[1] # first variable is message and second variable is the
+    return mess,mess1[1] # first variable is message and second variable is the signature
 
+# this function does the simple verification. Checks the data and the hash received are correct or not
 def hash_verify(mess):
     mess=mess.split(",")
     result=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]+","+mess[5]
@@ -114,56 +112,20 @@ def prepareForPublish1(detail,topic,key):
 
 
 def on_message_print(client, userdata, message):
-    # print(message.topic)
-    # print("123")
-    # mess =(decrypt(private_key,(message.payload)))
-    # print(mess)
-    if(message.topic=="IoTD01/Sensor_names"):
-        print(mess)
-    elif(message.topic=="IoTD02/Sensor_names"):
-        print(mess)
-    elif(message.topic=="IoTD03/Sensor_names"):
-        print(mess)
-    elif(message.topic=="general_data_node01"):
-        # print("123")
-        # print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    # elif(message.topic=="Node01_Co_Range01_01"):
+    #     # print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    #     mess,signature = splitTheMessage(message.payload)
+    #     if verify(Node_01_pub,mess,signature):
+    #         print(mess)
+    if(message.topic=="CADS_to_NQ_GeneralData01"):
         mess,signature = splitTheMessage(message.payload)
-        # print(message)
-        # print(mess)
-        if verify(Node_01_pub,mess,signature):
-            print(mess)
-    elif(message.topic=="general_data_node02"):
-        print(mess)
-    elif(message.topic=="general_data_node03"):
-        print(mess)
-    elif(message.topic=="Node01_Co_Data01_01"):
-        # print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+        if verify(Cloud_ADS_pub,mess,signature):
+           hash_verify(mess)
+    elif(message.topic=="CADS_to_NQ_Range_date01"):
         mess,signature = splitTheMessage(message.payload)
-        # print(message)
-        # print(mess)
-        if verify(Node_01_pub,mess,signature):
-            print(mess)
-    elif(message.topic=="Column_Data02_01"):
-        print(mess)
-    elif(message.topic=="Column_Data03_01"):
-        print(mess)
-    elif(message.topic=="Node01_Co_Data01_02"):
-        # print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-        mess,signature = splitTheMessage(message.payload)
-        # print(message)
-        # print(mess)
-        if verify(Node_01_pub,mess,signature):
-            print(mess)
-    elif(message.topic=="Column_Data02_02"):
-        print(mess)
-    elif(message.topic=="Column_Data03_02"):
-        print(mess)
-    elif(message.topic=="Node01_Co_Range01_01"):
-        # print("data sent to Node query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-        mess,signature = splitTheMessage(message.payload)
-        if verify(Node_01_pub,mess,signature):
-            print(mess)
-    elif(message.topic=="CADS_to_NQ_GeneralData01"):
+        if verify(Cloud_ADS_pub,mess,signature):
+           hash_verify(mess)
+    elif(message.topic=="CADS_to_NQ_Range_variable_01"):
         mess,signature = splitTheMessage(message.payload)
         if verify(Cloud_ADS_pub,mess,signature):
            hash_verify(mess)
@@ -171,12 +133,10 @@ def on_message_print(client, userdata, message):
         client.disconnect()
 
 # Subscribe the data
-sub.callback(on_message_print, ["IoTD01/Sensor_names","IoTD02/Sensor_names","IoTD03/Sensor_names",
-                                "general_data_node01","general_data_node02","general_data_node03",
-                                "Node01_Co_Data01_01","Column_Data02_01","Column_Data03_01",
-                                "Node01_Co_Data01_02","Column_Data02_02","Column_Data03_02",
-                                "Node01_Co_Range01_01",
+sub.callback(on_message_print, ["Node01_Co_Range01_01",
                                 "CADS_to_NQ_GeneralData01",
+                                "CADS_to_NQ_Range_date01",
+                                "CADS_to_NQ_Range_variable_01",
                                 "exit"], hostname=HOST, port=PORT)
 
 # *****************************************************************************************************************************************************

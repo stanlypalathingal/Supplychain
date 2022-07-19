@@ -20,16 +20,11 @@ from pymongo import MongoClient
 # Mongodb connection
 # client = MongoClient(HOST, 27017) # monog 
 client = MongoClient('localhost', 27017)
-DisplayDB = client["Valiidator_data"]     #mongo Database
+DisplayDB = client["Validator_data"]     #mongo Database
 DisplayData = DisplayDB["Onchain_data"] # mongo table
 
 def data_to_DB(message):
-    # mess,hashes,on_chain_data = splitTheMessage(message.payload)
     mess_temp=message.split(",")
-    # hash_temp=hashes.split(",")
-    # result = hashlib.sha256(mess.encode()) 
-    # hash=(result.hexdigest())
-    # print(mess+","+hash)
     mydict={'Sensor':mess_temp[0],'Type':mess_temp[1],'Units':mess_temp[2],'time':mess_temp[3], 'Value':mess_temp[4],'Flag':mess_temp[5],'hash':mess_temp[6]}
 
     # Insert the data to DB
@@ -159,6 +154,8 @@ def on_message_print(client, userdata, message):
             cipher_text3 = encrypt(Node_storage_pub,on_chain_data)
             # print(sending_message)
             publishResult(cipher_text1+b'message'+cipher_text2+b'message'+cipher_text3,"Validator_Display_01/encrypted") # the message is used here as split key point used in the receiver
+            
+            # sending data to DB
             data_to_DB(sending_message)
             print("\n")
        # print(hashing_details(mess))
@@ -174,56 +171,54 @@ def on_message_print(client, userdata, message):
         signature = message.payload
         # print(signature)
         verify(Node01_pub,mess,signature,"Validator_Display_01/encrypted",Node_storage_pub)
-    elif(message.topic=="IoTD02/encrypted"):
-        # print(hashing_details(mess))
-        prepareForPublish1(hashing_details(mess),"Validator_Display_02/encrypted",Node_storage_pub)
-    elif(message.topic=="IoTD03/encrypted"):
-        # print(hashing_details(mess))
-        prepareForPublish1(hashing_details(mess),"Validator_Display_03/encrypted",Node_storage_pub)
-    elif(message.topic=="EDC_Q_to_V_GeneralData01"):
-        print("Received Query request for Data from  "+decrypt(private_key,(message.payload)))
-        prepareForPublish1("Node01","EDC_V_N01_G_Data01",Node01_pub)
-        print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-    elif(message.topic=="general_data02"):
-        print(decrypt(private_key,(message.payload)))
-    elif(message.topic=="general_data03"):
-        print(decrypt(private_key,(message.payload)))
+    # elif(message.topic=="IoTD02/encrypted"):
+    #     # print(hashing_details(mess))
+    #     prepareForPublish1(hashing_details(mess),"Validator_Display_02/encrypted",Node_storage_pub)
+    # elif(message.topic=="IoTD03/encrypted"):
+    #     # print(hashing_details(mess))
+    #     prepareForPublish1(hashing_details(mess),"Validator_Display_03/encrypted",Node_storage_pub)
+    # elif(message.topic=="EDC_Q_to_V_GeneralData01"):
+    #     print("Received Query request for Data from  "+decrypt(private_key,(message.payload)))
+    #     prepareForPublish1("Node01","EDC_V_N01_G_Data01",Node01_pub)
+    #     print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    # elif(message.topic=="general_data02"):
+    #     print(decrypt(private_key,(message.payload)))
+    # elif(message.topic=="general_data03"):
+    #     print(decrypt(private_key,(message.payload)))
     
-    # To get the unique columns
-    elif(message.topic=="EDC_Q_Column_Data01_01"):
-        print("Received Query request for Data from  "+decrypt(private_key,(message.payload)))
-        prepareForPublish1("Node01","EDC_V_N01_Co_Data01_01",Node01_pub)
-        print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-    elif(message.topic=="Column_Data02_01"):
-        print(decrypt(private_key,(message.payload)))
-    elif(message.topic=="Column_Data03_01"):
-        print(decrypt(private_key,(message.payload)))
+    # # To get the unique columns
+    # elif(message.topic=="EDC_Q_Column_Data01_01"):
+    #     print("Received Query request for Data from  "+decrypt(private_key,(message.payload)))
+    #     prepareForPublish1("Node01","EDC_V_N01_Co_Data01_01",Node01_pub)
+    #     print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    # elif(message.topic=="Column_Data02_01"):
+    #     print(decrypt(private_key,(message.payload)))
+    # elif(message.topic=="Column_Data03_01"):
+    #     print(decrypt(private_key,(message.payload)))
 
-    # To get the values of specific columns 
-    elif(message.topic=="EDC_Q_Column_Data01_02"):
-        mess=decrypt(private_key,(message.payload))
-        print("Received Query request for Data from  "+decrypt(private_key,(message.payload)))
-        prepareForPublish1(mess,"EDC_V_N01_Co_Data01_02",Node01_pub)
-        print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-    elif(message.topic=="Column_Data02_02"):
-        print(decrypt(private_key,(message.payload)))
-    elif(message.topic=="Column_Data03_02"):
-        print(decrypt(private_key,(message.payload)))
-    elif(message.topic=="exit"):
-        client.disconnect()
+    # # To get the values of specific columns 
+    # elif(message.topic=="EDC_Q_Column_Data01_02"):
+    #     mess=decrypt(private_key,(message.payload))
+    #     print("Received Query request for Data from  "+decrypt(private_key,(message.payload)))
+    #     prepareForPublish1(mess,"EDC_V_N01_Co_Data01_02",Node01_pub)
+    #     print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    # elif(message.topic=="Column_Data02_02"):
+    #     print(decrypt(private_key,(message.payload)))
+    # elif(message.topic=="Column_Data03_02"):
+    #     print(decrypt(private_key,(message.payload)))
 
     # To get the range of columns 
-    elif(message.topic=="Node_Q_Column_Range01_01"):
-        mess=decrypt(private_key,(message.payload))
-        print("Received Query request for Data from  "+mess)
-        prepareForPublish1(mess,"Node_V_N01_Co_Range01_01",Node01_pub)
-        print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
-    elif(message.topic=="Column_Data02_02"):
-        print(decrypt(private_key,(message.payload)))
-    elif(message.topic=="Column_Data03_02"):
-        print(decrypt(private_key,(message.payload)))
-    elif(message.topic=="exit"):
-        client.disconnect()
+    # elif(message.topic=="Node_Q_Column_Range01_01"):
+    #     mess=decrypt(private_key,(message.payload))
+    #     print("Received Query request for Data from  "+mess)
+    #     prepareForPublish1(mess,"Node_V_N01_Co_Range01_01",Node01_pub)
+    #     print("data sent to EDC query at ", datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    # elif(message.topic=="Column_Data02_02"):
+    #     print(decrypt(private_key,(message.payload)))
+    # elif(message.topic=="Column_Data03_02"):
+    #     print(decrypt(private_key,(message.payload)))
+    # elif(message.topic=="exit"):
+    #     client.disconnect()
     
     elif(message.topic=="verifier_to_validator_for_VO"):
         mess,signature = splitTheMessage(message.payload)
@@ -235,6 +230,9 @@ def on_message_print(client, userdata, message):
             cipher_text1 = encrypt(Node_verifier_pub,sending_hash1)
             signature = sign(private_key,sending_hash1)
             publishResult(cipher_text1+ b'signature'+signature,"validator_to_verifier_with_VO")
+
+    elif(message.topic=="exit"):
+        client.disconnect()
 
 sub.callback(on_message_print, ["IoTD01/encrypted","IoTD02/encrypted","IoTD03/encrypted",
                                 "EDC_Q_to_V_GeneralData01","EDC_Q_to_V_GeneralData02","EDC_Q_to_V_GeneralData03",
