@@ -1,6 +1,6 @@
 import json
 import sys
-
+from threading import Thread
 # *****************************************************************************************************************************************************
                                             # *********** Cryptography Related Start ***********
 # *****************************************************************************************************************************************************
@@ -67,23 +67,32 @@ def splitTheMessage(mess):
 # import paho.mqtt.client as mqtt
 import paho.mqtt.publish as pb
 import paho.mqtt.subscribe as sub
-# HOST = sys.argv[1]  # for accepting the ip dynamically
-HOST='127.0.0.1'
+# Load the json file with walle addresses
+import json
+with open('../mqtt_ip.json') as f:
+    ip=json.load(f)
+# print(config['ip_address'])
+host_local=ip["local"]
+host_validator=ip["validator_1"]
+host_verifier = ip["host_veri_and_query_1"]
+host_cloud_ads_1 = ip["cloud_ads_1"]
+# ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
+
 print_result = sys.argv[1]
 # function to publish
-def publishResult(value,publish_topic):
-    pb.single(publish_topic, value, 0, False, HOST, PORT)
+def publishResult(value,publish_topic,host):
+    pb.single(publish_topic, value, 0, False, host, PORT)
 
 #publish and Subscribe
-def prepareForPublish1(detail,topic,key):
-    cipher_text = encrypt(key,detail)
-    # print(detail)
-    # print(topic)
-    publishResult(cipher_text,topic)
+# def prepareForPublish1(detail,topic,key,host):
+#     cipher_text = encrypt(key,detail)
+#     # print(detail)
+#     # print(topic)
+#     publishResult(cipher_text,topic,host)
 
 # global txn_data,block_hash,block_no
-def on_message_print(client, userdata, message):
+def on_message_print_1(client, userdata, message):
     if(message.topic=="storage_to_verifier_VO"):
         print("Received VO_s")
         # print(decrypt())
@@ -103,9 +112,15 @@ def on_message_print(client, userdata, message):
             signature = sign(private_key,txn_data)
             # print(df.columns.tolist())
             # print(signature)
-            publishResult(cipher_text+b'signature'+signature,"verifier_to_validator_for_VO")
-        
-    elif(message.topic =="validator_to_verifier_with_VO"):
+            publishResult(cipher_text+b'signature'+signature,"verifier_to_validator_for_VO",host_validator)
+    elif(message.topic =="storage_to_verifier_No_VO"):
+        mess,signature = splitTheMessage(message.payload)
+        if  verify(public_key_Node_Display,mess,signature) == True:
+            print(mess)
+        print("\n")
+
+def on_message_print_2(client, userdata, message):     
+    if(message.topic =="validator_to_verifier_with_VO"):
         print("Received VO_b")
         mess,signature = splitTheMessage(message.payload)
         # print(mess)
@@ -124,17 +139,24 @@ def on_message_print(client, userdata, message):
             if on_chain_data_storage==on_chain_data and block_hash_storage == block_hash_validator:
                 print ("The details are correct in the blockchain.\nVerification complete")
         print("\n")
-    elif(message.topic =="storage_to_verifier_No_VO"):
-        mess,signature = splitTheMessage(message.payload)
-        if  verify(public_key_Node_Display,mess,signature) == True:
-            print(mess)
-        print("\n")
-    elif(message.topic=="exit"):
-        client.disconnect()
 
 # Subscribe the data
-sub.callback(on_message_print, ["storage_to_verifier_VO","storage_to_verifier_No_VO","validator_to_verifier_with_VO",
-                                "exit"], hostname=HOST, port=PORT)
+topic01 = ["storage_to_verifier_VO","storage_to_verifier_No_VO"]
+topic02 = ["validator_to_verifier_with_VO"]
+
+def subscribe_thread_1(topic,host1,PORT):
+    sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)
+def subscribe_thread_2(topic,host2,PORT):
+    sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
+
+subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_cloud_ads_1,PORT,)) # Listen from the Cloud ADS
+subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_validator,PORT,)) # Listen from the Full nodes (Validator)
+
+subscribe1.start()
+subscribe2.start()
+subscribe1.join()
+
+subscribe2.join()
 
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********

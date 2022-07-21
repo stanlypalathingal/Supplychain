@@ -1,3 +1,14 @@
+from threading import *
+import json
+with open('../mqtt_ip.json') as f:
+    ip=json.load(f)
+# print(config['ip_address'])
+host_local=ip["local"]
+host_validator=ip["validator_1"]
+host_veri_and_query= ip["host_veri_and_query_1"]
+host_cloud_ads_1 = ip["cloud_ads_1"]
+# ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
+PORT = 1883
 
 print_result =input("print the result  yes/no   ")
 
@@ -8,14 +19,14 @@ from pymongo import MongoClient
 # Mongodb connection
 # client = MongoClient(HOST, 27017) # monog 
 client = MongoClient('localhost', 27017)
-DisplayDB = client["Supply_chain"]     #mongo Database
-DisplayData = DisplayDB["supplychain_data"] # mongo table
+DisplayDB = client["Logistics"]     #mongo Database
+DisplayData = DisplayDB["Logistics_data"] # mongo table
 
 def data_to_DB(message):
     mess,hashes,on_chain_data = splitTheMessage(message.payload)
     mess_temp=mess.split(",")
     hash_temp=hashes.split(",")
-    mydict={'Sensor':mess_temp[0],'Type':mess_temp[1],'Units':mess_temp[2],'time':mess_temp[3], 'Value':mess_temp[4],'Flag':mess_temp[5],'hash':mess_temp[6],
+    mydict={'logi_id':mess_temp[0],'uni_pro_id':mess_temp[1],'date_rec':mess_temp[2],'date_deli':mess_temp[3], 'deli_location':mess_temp[4],'hash':mess_temp[5],
             'on_chain_data':on_chain_data,'Txn_hash':hash_temp[0],'block_no':hash_temp[1],'block_hash':hash_temp[2]}
 
     print(mess+","+on_chain_data+","+hashes)
@@ -101,25 +112,33 @@ def splitTheMessage1(mess):
 # *****************************************************************************************************************************************************
 import paho.mqtt.subscribe as sub
 import paho.mqtt.publish as pb
-# HOST = sys.argv[1]
-HOST='127.0.0.1'
-PORT = 1883
-
 
 # function to publish
-def publishResult(value,publish_topic):
-    pb.single(publish_topic, value, 0, False, HOST, PORT)
+def publishResult(value,publish_topic,host):
+    pb.single(publish_topic, value, 0, False, host, PORT)
 
-def on_message_print(client, userdata, message):
+
+topic01=["Validator_Display_01/encrypted"] # for the validator data
+topic02= ["NQ_to_CADS_GeneralData01","NQ_to_CADS_Date_range_01","NQ_to_CADS_Date_variable_01",
+            "verifier_to_storage_for_VO"] # for query data
+
+# *****************************************************************************************************************************************************
+                                            # *********** Receiving blockchain Related Data Start ***********
+# *****************************************************************************************************************************************************
+def on_message_print_1(client, userdata, message):
     # print(message)
     if(message.topic == "Validator_Display_01/encrypted"):
         data_to_DB(message)
+# *****************************************************************************************************************************************************
+                                            # ***********  Receiving blockchain Related Data End ***********
+# *****************************************************************************************************************************************************\
+
 
 # *****************************************************************************************************************************************************
                                             # *********** Verification Object Related Start ***********
 # *****************************************************************************************************************************************************
-
-    elif(message.topic =="verifier_to_storage_for_VO"):
+def on_message_print_2(client, userdata, message):
+    if(message.topic =="verifier_to_storage_for_VO"):
         received_message = decrypt(private_key,message.payload)
         print("received data to be verified   :", received_message)
         hash_value = hashing_details(received_message)
@@ -133,7 +152,7 @@ def on_message_print(client, userdata, message):
             cipher_text = encrypt(Node_verifier_pub,"This value or data not present / available ")
             signature = sign(private_key,"This value or data not present / available ")
             print("Value Not present in the DB")
-            publishResult(cipher_text+b'signature'+signature,"storage_to_verifier_No_VO")
+            publishResult(cipher_text+b'signature'+signature,"storage_to_verifier_No_VO",host_veri_and_query)
         mongo_query_execute=DisplayData.find(mongo_query_prepare)
         for x in mongo_query_execute:
             # print(x)
@@ -147,12 +166,11 @@ def on_message_print(client, userdata, message):
             sending_hash = x["on_chain_data"]+","+ x["Txn_hash"]+","+x["block_no"]+","+x["block_hash"]
             cipher_text = encrypt(Node_verifier_pub,sending_hash)
             signature = sign(private_key,sending_hash)
-            publishResult(cipher_text+b'signature'+signature,"storage_to_verifier_VO")
+            publishResult(cipher_text+b'signature'+signature,"storage_to_verifier_VO",host_veri_and_query)
 
 # *****************************************************************************************************************************************************
                                             # *********** Verification Object Related End ***********
 # *****************************************************************************************************************************************************
-
 
 # *****************************************************************************************************************************************************
                                             # *********** Simple query Related Start ***********
@@ -163,13 +181,13 @@ def on_message_print(client, userdata, message):
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
             print("Received Query request for ",mess)
-            mongo_query_prepare_general={"Sensor":"PER_AIRMON_MESH1911150"} # kept this value as default
+            mongo_query_prepare_general={"logi_id":"logi0003885"} # kept this value as default
             for x in DisplayData.find(mongo_query_prepare_general):
-                general_result = x["Sensor"]+","+x["Type"]+","+x["Units"]+","+x["time"]+","+x["Value"]+","+x["Flag"]+","+x["hash"]
-                # print(general_result)
+                general_result = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
+                print(general_result)
                 cipher_text = encrypt(Node_query_pub,general_result)
                 signature = sign(private_key,general_result)
-                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_GeneralData01")
+                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_GeneralData01",host_veri_and_query)
     
     # Get the range query of two datetime
     elif(message.topic=="NQ_to_CADS_Date_range_01"):
@@ -178,13 +196,13 @@ def on_message_print(client, userdata, message):
             dates = mess.split(",")
             starting_date,ending_date = dates[0],dates[1]
             print("Received Query request for data between ",starting_date, " and ", ending_date)
-            mongo_query_range_date={"time":{"$gt":starting_date,"$lte":ending_date}}
+            mongo_query_range_date={"date_deli":{"$gt":starting_date,"$lte":ending_date}}
             for x in DisplayData.find(mongo_query_range_date):
-                range_date = x["Sensor"]+","+x["Type"]+","+x["Units"]+","+x["time"]+","+x["Value"]+","+x["Flag"]+","+x["hash"]
-                # print(range_date)
+                range_date = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
+                print(range_date)
                 cipher_text = encrypt(Node_query_pub,range_date)
                 signature = sign(private_key,range_date)
-                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_Range_date01")
+                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_Range_date01",host_veri_and_query)
     
     # Get datetime range quey of a particular variable
     elif(message.topic=="NQ_to_CADS_Date_variable_01"):
@@ -192,23 +210,35 @@ def on_message_print(client, userdata, message):
         if(verify(Node_query_pub,mess,signature)):
             dates = mess.split(",")
             starting_date,ending_date,variable = dates[0],dates[1],dates[2]
-            print("Received Query request for data between ",starting_date, " and ", ending_date, " of variable  ",variable)
-            mongo_query_range_date={"Type":variable,"time":{"$gt":starting_date,"$lte":ending_date}}
+            print("Received Query request for data between ",starting_date, " and ", ending_date, " of Medicine  ",variable)
+            mongo_query_range_date={"uni_pro_id":variable,"date_deli":{"$gt":starting_date,"$lte":ending_date}}
             for x in DisplayData.find(mongo_query_range_date):
-                range_date = x["Sensor"]+","+x["Type"]+","+x["Units"]+","+x["time"]+","+x["Value"]+","+x["Flag"]+","+x["hash"]
+                range_date = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
                 cipher_text = encrypt(Node_query_pub,range_date)
                 signature = sign(private_key,range_date)
-                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_Range_variable_01")
+                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_Range_variable_01",host_veri_and_query)
 
 # *****************************************************************************************************************************************************
                                             # *********** Simple query Related End ***********
 # *****************************************************************************************************************************************************
+def subscribe_thread_1(topic,host1,PORT):
+    sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)
+def subscribe_thread_2(topic,host2,PORT):
+    sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
 
-sub.callback(on_message_print, ["Validator_Display_01/encrypted","Validator_Display_02/encrypted","Validator_Display_02/encrypted",
-                                "NQ_to_CADS_GeneralData01",
-                                "NQ_to_CADS_Date_range_01",
-                                "NQ_to_CADS_Date_variable_01",
-                                "verifier_to_storage_for_VO"], hostname=HOST, port=PORT)
+subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_validator,PORT,)) # Lister from the validator nodes
+subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_veri_and_query,PORT,)) # Lister from the query and verify
+
+subscribe1.start()
+subscribe2.start()
+subscribe1.join()
+subscribe2.join()
+
+# sub.callback(on_message_print, ["Validator_Display_01/encrypted","Validator_Display_02/encrypted","Validator_Display_02/encrypted",
+#                                 "NQ_to_CADS_GeneralData01",
+#                                 "NQ_to_CADS_Date_range_01",
+#                                 "NQ_to_CADS_Date_variable_01",
+#                                 "verifier_to_storage_for_VO"], hostname=HOST, port=PORT)
 
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********

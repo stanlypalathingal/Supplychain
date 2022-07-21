@@ -1,9 +1,17 @@
 import paho.mqtt.publish as pb
 import paho.mqtt.subscribe as sub
-
-# HOST = sys.argv[1]  # for accepting the ip dynamically
-HOST='127.0.0.1'
+from threading import Thread
+import json
+with open('../mqtt_ip.json') as f:
+    ip=json.load(f)
+# print(config['ip_address'])
+host_local=ip["local"]
+host_validator=ip["validator_1"]
+host_verifier = ip["host_veri_and_query_1"]
+host_cloud_ads_1 = ip["cloud_ads_1"]
+# ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
+
 
 # *****************************************************************************************************************************************************
                                             # *********** Cryptography Related Start ***********
@@ -77,27 +85,27 @@ def splitTheMessage(mess):
 # this function does the simple verification. Checks the data and the hash received are correct or not
 def hash_verify(mess):
     mess=mess.split(",")
-    result=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]+","+mess[5]
-    if(hashing_details(result) == mess[6]):     # mess[6] is the hash value from cloud_cds
+    result=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]+","+mess[5]+","+mess[6]+","+mess[7]+","+mess[8]
+    if(hashing_details(result) == mess[9]):     # mess[6] is the hash value from cloud_cds
         print(result)
-    elif(hashing_details(result) != mess[6]):
+    elif(hashing_details(result) != mess[9]):
         print("Hash not verified of ",result)
 
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related Start ***********
 # *****************************************************************************************************************************************************
 # function to publish
-def publishResult(value,publish_topic):
-    pb.single(publish_topic, value, 0, False, HOST, PORT)
+# def publishResult(value,publish_topic,host):
+#     pb.single(publish_topic, value, 0, False, host, PORT)
 
 
-#publish and Subscribe
-def prepareForPublish1(detail,topic,key):
-    cipher_text = encrypt(key,detail)
-    publishResult(cipher_text,topic)
+# #publish and Subscribe
+# def prepareForPublish1(detail,topic,key):
+#     cipher_text = encrypt(key,detail)
+#     publishResult(cipher_text,topic)
 
 
-def on_message_print(client, userdata, message):
+def on_message_print_1(client, userdata, message):
     if(message.topic=="CADS_to_NQ_GeneralData01"):
         mess,signature = splitTheMessage(message.payload)
         if verify(Cloud_ADS_pub,mess,signature):
@@ -110,15 +118,25 @@ def on_message_print(client, userdata, message):
         mess,signature = splitTheMessage(message.payload)
         if verify(Cloud_ADS_pub,mess,signature):
            hash_verify(mess)
-    elif(message.topic=="exit"):
-        client.disconnect()
+    # elif(message.topic=="exit"):
+    #     client.disconnect()
 
+topic01 = [ "CADS_to_NQ_GeneralData01","CADS_to_NQ_Range_date01","CADS_to_NQ_Range_variable_01"]
+def subscribe_thread_1(topic,host1,PORT):
+    sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)
+# def subscribe_thread_2(topic,host2,PORT):
+#     sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
+
+subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_cloud_ads_1,PORT,)) # Listen from the Cloud ADS
+# subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_validator,PORT,)) # Listen from the Full nodes (Validator)
+
+subscribe1.start()
+# subscribe2.start()
+subscribe1.join()
+
+# subscribe2.join()
 # Subscribe the data
-sub.callback(on_message_print, ["Node01_Co_Range01_01",
-                                "CADS_to_NQ_GeneralData01",
-                                "CADS_to_NQ_Range_date01",
-                                "CADS_to_NQ_Range_variable_01",
-                                "exit"], hostname=HOST, port=PORT)
+
 
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********

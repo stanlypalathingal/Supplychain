@@ -7,14 +7,24 @@ from csv import reader
 from datetime import date
 import datetime as day
 from subprocess import call
+from  threading import Thread
 import threading
 
-# HOST = sys.argv[1]  # for accepting the ip dynamically
-HOST='127.0.0.1'
+# Load the json file with walle addresses
+import json
+with open('../mqtt_ip.json') as f:
+    ip=json.load(f)
+# print(config['ip_address'])
+host_local=ip["local"]
+host_validator=ip["validator_1"]
+host_verifier = ip["host_veri_and_query_1"]
+host_cloud_ads_1 = ip["cloud_ads_1"]
+# ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
+
 print_result =input("print the result  yes/no   ")
 
-class subscribe(threading.Thread):
+class subscribe(Thread):
     def run(self):
         call(["python3", "Node_verifier_subscribe.py",print_result])
 subs = subscribe()
@@ -63,15 +73,15 @@ import paho.mqtt.publish as pb
 # import paho.mqtt.subscribe as sub
 
 # function to publish
-def publishResult(value,publish_topic):
-    pb.single(publish_topic, value, 0, False, HOST, PORT)
+def publishResult(value,publish_topic,host):
+    pb.single(publish_topic, value, 0, False, host, PORT)
 
 #Prepare for Publish
-def prepareForPublish1(detail,topic,key):
+def prepareForPublish1(detail,topic,key,host):
     cipher_text = encrypt(key,detail)
     # print(detail)
     # print(topic)
-    publishResult(cipher_text,topic)
+    publishResult(cipher_text,topic,host)
 
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********
@@ -79,7 +89,7 @@ def prepareForPublish1(detail,topic,key):
 
 def askForData():
     data_for_verification = input("Enter the data to be verified  ")
-    prepareForPublish1(data_for_verification,"verifier_to_storage_for_VO",public_key_Node_Display)
+    prepareForPublish1(data_for_verification,"verifier_to_storage_for_VO",public_key_Node_Display,host_cloud_ads_1)
     print("\n")
 
 looping=True
@@ -90,8 +100,8 @@ while(looping):
         time.sleep(5)
     elif(option1=="n"):
         # looping==False
-        cipher_text = encrypt(public_key,"exit")
-        publishResult(cipher_text,"exit")
+        # cipher_text = encrypt(public_key,"exit")
+        # publishResult(cipher_text,"exit")
         print("exit the subscribe")
         sys.exit()
         

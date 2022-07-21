@@ -1,15 +1,25 @@
 import time
 import sys
 from subprocess import call
-import threading
+from  threading import Thread
 import paho.mqtt.publish as pb
-# HOST = sys.argv[1]  # for accepting the ip dynamically
-HOST='127.0.0.1'
+
+
+# Load the json file with walle addresses
+import json
+with open('../mqtt_ip.json') as f:
+    ip=json.load(f)
+# print(config['ip_address'])
+host_local=ip["local"]
+host_validator=ip["validator_1"]
+host_verifier = ip["host_veri_and_query_1"]
+host_cloud_ads_1 = ip["cloud_ads_1"]
+# ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
 
-class subscribe(threading.Thread):
+class subscribe(Thread):
     def run(self):
-        call(["python3", "Node_Query_subscribe.py",HOST])
+        call(["python3", "Node_Query_subscribe.py"])
 subs = subscribe()
 subs.start()
 
@@ -58,15 +68,15 @@ def sign(pvt,message):
 # *****************************************************************************************************************************************************
 
 # function to 
-def publishResult(value,publish_topic):
-    pb.single(publish_topic, value, 0, False, HOST, PORT)
+def publishResult(value,publish_topic,host):
+    pb.single(publish_topic, value, 0, False, host, PORT)
 
 #publish and Subscribe
-def prepareForPublish1(detail,topic,key):
-    cipher_text = encrypt(key,detail)
-    # print(detail)
-    # print(topic)
-    publishResult(cipher_text,topic)
+# def prepareForPublish1(detail,topic,key):
+#     cipher_text = encrypt(key,detail)
+#     # print(detail)
+#     # print(topic)
+#     publishResult(cipher_text,topic)
 
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********
@@ -80,21 +90,21 @@ def askForOptions():
     if(option1==str(1)):
         cipher_text=encrypt(Cloud_ADS_pub,"some data")    
         signature = sign(private_key,"some data")
-        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_GeneralData01")      
+        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_GeneralData01",host_cloud_ads_1)      
     elif(option1==str(2)):
-        date1 = input("Starting date  :  ")
-        date2 = input("Ending date    :  ")
+        date1 = input("Starting date (yyyy-mm-dd) :  ")
+        date2 = input("Ending date (yyyy-mm-dd)   :  ")
         cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2))    
         signature = sign(private_key,date1+","+date2)
-        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_Date_range_01")        
+        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_Date_range_01",host_cloud_ads_1)        
         time.sleep(1)
     elif(option1==str(3)):
-        date1 = input("Starting date  :  ")
-        date2 = input("Ending date    :  ")
-        variable = input("Enter the variable    :  ")
+        date1 = input("Starting date (yyyy-mm-dd) :  ")
+        date2 = input("Ending date (yyyy-mm-dd)   :  ")
+        variable = input("Enter the name of Medicine    :  ")
         cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2+","+variable))    
         signature = sign(private_key,(date1+","+date2+","+variable))
-        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_Date_variable_01")        
+        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_Date_variable_01",host_cloud_ads_1)        
         time.sleep(1)
 looping=True
 while(looping):
@@ -104,8 +114,7 @@ while(looping):
         time.sleep(5)
     elif(option1=="n"):
         # looping==False
-        cipher_text = encrypt(public_key,"exit")
-        publishResult(cipher_text,"exit")
         print("exit the subscribe")
+        sys.exit()
         sys.exit()
         

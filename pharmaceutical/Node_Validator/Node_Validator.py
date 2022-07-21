@@ -1,16 +1,23 @@
-import time
-import sys
-from datetime import datetime
-import paho.mqtt.client as mqtt
 import paho.mqtt.subscribe as sub
 import paho.mqtt.publish as pb
-import datetime as dtm
+import paho.mqtt.client as mqtt
+from threading import Thread
 
 from inbound_oracle import *
 
-# print_result = sys.argv[1]  # for accepting the ip dynamically
-HOST='127.0.0.1'
+# HOST = sys.argv[1]  # for accepting the ip dynamically
+# Load the json file with walle addresses
+import json
+with open('../mqtt_ip.json') as f:
+    ip=json.load(f)
+# print(config['ip_address'])
+host_local=ip["local"]
+host_validator=ip["validator_1"]
+host_verifier = ip["host_veri_and_query_1"]
+host_cloud_ads_1 = ip["cloud_ads_1"]
+# ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
+
 print_result =input("print the result  yes/no   ")
 
 # *****************************************************************************************************************************************************
@@ -25,7 +32,7 @@ DisplayData = DisplayDB["Onchain_data"] # mongo table
 
 def data_to_DB(message):
     mess_temp=message.split(",")
-    mydict={'Sensor':mess_temp[0],'Type':mess_temp[1],'Units':mess_temp[2],'time':mess_temp[3], 'Value':mess_temp[4],'Flag':mess_temp[5],'hash':mess_temp[6]}
+    mydict={'uni_pro_id':mess_temp[0],'pro_name':mess_temp[1],'pro_mfg_date':mess_temp[2],'pro_exp_date':mess_temp[3], 'plant':mess_temp[4],'prod_country':mess_temp[5],'weight':mess_temp[6],'logi_id':mess_temp[7],'deli_location':mess_temp[8],'hash':mess_temp[9]}
 
     # Insert the data to DB
     DisplayData.insert_one(mydict)
@@ -120,15 +127,16 @@ def hashing_details(mess):
                                             # *********** MQTT Related Start ***********
 # *****************************************************************************************************************************************************
 # function to publish
-def publishResult(value,publish_topic):
-    pb.single(publish_topic, value, 0, False, HOST, PORT)
+def publishResult(value,publish_topic,host):
+    # print(HOST)
+    # print(host)
+    host=host
+    pb.single(publish_topic, value, 0, False, host, PORT)
 
 #publish
-def prepareForPublish1(detail,topic,key):
+def prepareForPublish1(detail,topic,key,host):
     cipher_text = encrypt(key,detail)
-    publishResult(cipher_text,topic)
-
-
+    publishResult(cipher_text,topic,host)
 
 # This function split the byte string of data and signature from data nodes.
 def splitTheMessage(mess):
@@ -136,7 +144,11 @@ def splitTheMessage(mess):
     mess =(decrypt(private_key,(mess1[0])))
     return mess,mess1[1] # first variable is message and second variable is the
 
-def on_message_print(client, userdata, message):
+
+topic01 = ["IoTD01/encrypted","IoTD02/encrypted","IoTD03/encrypted","exit"]
+topic02=  ["signature_node01","verifier_to_validator_for_VO","exit"]
+
+def on_message_print_1(client, userdata, message):
     if(message.topic=="IoTD01/encrypted"):
         mess,signature = splitTheMessage(message.payload)
         # print(message)
@@ -149,39 +161,39 @@ def on_message_print(client, userdata, message):
             cipher_text2 = encrypt(Node_storage_pub,sending_hash)
             cipher_text3 = encrypt(Node_storage_pub,on_chain_data)
             # print(sending_message)
-            publishResult(cipher_text1+b'message'+cipher_text2+b'message'+cipher_text3,"Validator_Display_01/encrypted") # the message is used here as split key point used in the receiver
+            publishResult(cipher_text1+b'message'+cipher_text2+b'message'+cipher_text3,"Validator_Display_01/encrypted",host_cloud_ads_1) # the message is used here as split key point used in the receiver
             
             # sending data to DB
             data_to_DB(sending_message)
             print("\n")
 
-    elif(message.topic=="signature_node01"):
-        print(mess)
-        signature = message.payload
-        verify(Node01_pub,mess,signature,"Validator_Display_01/encrypted",Node_storage_pub)
-    
-    elif(message.topic=="verifier_to_validator_for_VO"):
+def on_message_print_2(client, userdata, message):    
+    if(message.topic=="verifier_to_validator_for_VO"):
         mess,signature = splitTheMessage(message.payload)
         if(verify_blockchain(Node_verifier_pub,mess,signature)):
-            # print(mess)
+            print(mess)
             print("received request for VO")
             on_chain_data,block_hash_validator,block_no_validator = verification_object(mess,print_result)
             sending_hash1 = on_chain_data+","+str(block_no_validator)+","+block_hash_validator
             cipher_text1 = encrypt(Node_verifier_pub,sending_hash1)
             signature = sign(private_key,sending_hash1)
-            publishResult(cipher_text1+ b'signature'+signature,"validator_to_verifier_with_VO")
+            publishResult(cipher_text1+ b'signature'+signature,"validator_to_verifier_with_VO",host_verifier)
 
     elif(message.topic=="exit"):
         client.disconnect()
+def subscribe_thread_1(topic,host1,PORT):
+    sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)
+def subscribe_thread_2(topic,host2,PORT):
+    sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
 
-sub.callback(on_message_print, ["IoTD01/encrypted","IoTD02/encrypted","IoTD03/encrypted",
-                                "EDC_Q_to_V_GeneralData01","EDC_Q_to_V_GeneralData02","EDC_Q_to_V_GeneralData03",
-                                "EDC_Q_Column_Data01_01","Column_Data02_01","Column_Data03_01",
-                                "EDC_Q_Column_Data01_02","Column_Data02_02","Column_Data03_02",
-                                "signature_node01","verifier_to_validator_for_VO",
-                                "Node_Q_Column_Range01_01",
-                                "exit"], hostname=HOST, port=PORT)
+subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_local,PORT,)) # Lister from the data nodes
+subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_verifier,PORT,)) # Lister from the verifiers
 
+subscribe1.start()
+subscribe2.start()
+subscribe1.join()
+
+subscribe2.join()
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********
 # *****************************************************************************************************************************************************

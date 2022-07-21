@@ -1,14 +1,22 @@
 # import requests as r
 import pandas as pd
 import time
+import json
 from csv import reader
 import paho.mqtt.publish as pb
+
 # HOST = sys.argv[1]  # for accepting the ip dynamically
-HOST='127.0.0.1'
+# Load the json file with walle addresses
+with open('../mqtt_ip.json') as f:
+    ip=json.load(f)
+# print(config['ip_address'])
+
+host_local=ip["local"]
 PORT = 1883
 
-df = pd.read_csv("data/test1.csv",delimiter=",", header=0)
-df['time'] = pd.to_datetime(df['time'])
+df = pd.read_csv("data/logistics.csv",delimiter=",", header=0)
+# df['pro_mfg_date'] = pd.to_datetime(df['pro_mfg_date'])
+# df['pro_exp_date'] = pd.to_datetime(df['pro_exp_date'])
 # df = pd.read_csv("data/test1.csv",delimiter=",", header=0)
 # print(df.columns)
 # a=list(input("Enter the date fileds, Use comma if there more than 1  ").split(','))
@@ -58,11 +66,11 @@ def sign(pvt,message):
                                             # *********** MQTT Related Start ***********
 # *****************************************************************************************************************************************************
 # function to publish
-def publishResult(value,publish_topic):
+def publishResult(value,publish_topic,HOST):
     # print(value)
     pb.single(publish_topic, value, 0, False, HOST, PORT)
 
-def prepareForPublish1(fileName,key,topic,delay,drop):
+def prepareForPublish1(fileName,key,topic,delay,drop,HOST):
     i=drop  # purpose of drop is to avoid sending the column name when sending the data if 0 drop first coulmn
     with open(fileName,'r') as lines:
         row_reader = reader(lines)
@@ -74,13 +82,13 @@ def prepareForPublish1(fileName,key,topic,delay,drop):
             
             # THis is doen so that the column row won't come here
             if(i!=0):
-                publishResult(cipher_text_1+b'signature'+signature,topic)
+                publishResult(cipher_text_1+b'signature'+signature,topic,HOST)
                 time.sleep(delay)
             i=1
 
 def prepareForPublishMessage(data,topic):
     cipher_text_1 = encrypt(Node_query_pub,data)
-    publishResult(cipher_text_1,topic)
+    publishResult(cipher_text_1,topic,host_local)
     print(topic)
 
 
@@ -91,4 +99,4 @@ def prepareForPublishMessage(data,topic):
 send_data = input("Send data to blockchain - yes/no ")
 if(send_data == "yes"):
     # prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
-    prepareForPublish1("data/test1.csv",Node_validator_pub,"IoTD01/encrypted",0.5,0)
+    prepareForPublish1("data/logistics.csv",Node_validator_pub,"IoTD01/encrypted",0.5,0,host_local)
