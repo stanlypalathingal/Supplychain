@@ -7,6 +7,7 @@ host_local=ip["local"]
 host_validator=ip["validator_1"]
 host_veri_and_query= ip["host_veri_and_query_1"]
 host_cloud_ads_1 = ip["cloud_ads_1"]
+host_remote_query = ip["host_veri_and_query_2"]
 # ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
 
@@ -118,16 +119,17 @@ def publishResult(value,publish_topic,host):
     pb.single(publish_topic, value, 0, False, host, PORT)
 
 
-topic01=["Validator_Display_01/encrypted"] # for the validator data
-topic02= ["NQ_to_CADS_GeneralData01","NQ_to_CADS_Date_range_01","NQ_to_CADS_Date_variable_01",
-            "verifier_to_storage_for_VO"] # for query data
+topic01=["logi_validator_to_cloudADS"] # for the validator data
+topic02= ["logi_NQ_to_CADS_GeneralData01","logi_NQ_to_CADS_Date_range_01","logi_NQ_to_CADS_Date_variable_01",
+            "logi_verifier_to_storage_for_VO"] # for query data
+topic03 = ["pharma_query_to_logi_query_1"]
 
 # *****************************************************************************************************************************************************
                                             # *********** Receiving blockchain Related Data Start ***********
 # *****************************************************************************************************************************************************
 def on_message_print_1(client, userdata, message):
     # print(message)
-    if(message.topic == "Validator_Display_01/encrypted"):
+    if(message.topic == "logi_validator_to_cloudADS"):
         data_to_DB(message)
 # *****************************************************************************************************************************************************
                                             # ***********  Receiving blockchain Related Data End ***********
@@ -138,7 +140,7 @@ def on_message_print_1(client, userdata, message):
                                             # *********** Verification Object Related Start ***********
 # *****************************************************************************************************************************************************
 def on_message_print_2(client, userdata, message):
-    if(message.topic =="verifier_to_storage_for_VO"):
+    if(message.topic =="logi_verifier_to_storage_for_VO"):
         received_message = decrypt(private_key,message.payload)
         print("received data to be verified   :", received_message)
         hash_value = hashing_details(received_message)
@@ -152,7 +154,7 @@ def on_message_print_2(client, userdata, message):
             cipher_text = encrypt(Node_verifier_pub,"This value or data not present / available ")
             signature = sign(private_key,"This value or data not present / available ")
             print("Value Not present in the DB")
-            publishResult(cipher_text+b'signature'+signature,"storage_to_verifier_No_VO",host_veri_and_query)
+            publishResult(cipher_text+b'signature'+signature,"logi_storage_to_verifier_No_VO",host_veri_and_query)
         mongo_query_execute=DisplayData.find(mongo_query_prepare)
         for x in mongo_query_execute:
             # print(x)
@@ -166,7 +168,7 @@ def on_message_print_2(client, userdata, message):
             sending_hash = x["on_chain_data"]+","+ x["Txn_hash"]+","+x["block_no"]+","+x["block_hash"]
             cipher_text = encrypt(Node_verifier_pub,sending_hash)
             signature = sign(private_key,sending_hash)
-            publishResult(cipher_text+b'signature'+signature,"storage_to_verifier_VO",host_veri_and_query)
+            publishResult(cipher_text+b'signature'+signature,"logi_storage_to_verifier_VO",host_veri_and_query)
 
 # *****************************************************************************************************************************************************
                                             # *********** Verification Object Related End ***********
@@ -177,7 +179,7 @@ def on_message_print_2(client, userdata, message):
 # *****************************************************************************************************************************************************
     
     # Get some general data
-    elif(message.topic=="NQ_to_CADS_GeneralData01"):
+    elif(message.topic=="logi_NQ_to_CADS_GeneralData01"):
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
             print("Received Query request for ",mess)
@@ -187,10 +189,10 @@ def on_message_print_2(client, userdata, message):
                 print(general_result)
                 cipher_text = encrypt(Node_query_pub,general_result)
                 signature = sign(private_key,general_result)
-                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_GeneralData01",host_veri_and_query)
+                publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_NQ_GeneralData01",host_veri_and_query)
     
     # Get the range query of two datetime
-    elif(message.topic=="NQ_to_CADS_Date_range_01"):
+    elif(message.topic=="logi_NQ_to_CADS_Date_range_01"):
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
             dates = mess.split(",")
@@ -202,37 +204,70 @@ def on_message_print_2(client, userdata, message):
                 print(range_date)
                 cipher_text = encrypt(Node_query_pub,range_date)
                 signature = sign(private_key,range_date)
-                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_Range_date01",host_veri_and_query)
+                publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_NQ_Range_date01",host_veri_and_query)
     
     # Get datetime range quey of a particular variable
-    elif(message.topic=="NQ_to_CADS_Date_variable_01"):
+    elif(message.topic=="logi_NQ_to_CADS_Date_variable_01"):
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
             dates = mess.split(",")
             starting_date,ending_date,variable = dates[0],dates[1],dates[2]
-            print("Received Query request for data between ",starting_date, " and ", ending_date, " of Medicine  ",variable)
-            mongo_query_range_date={"uni_pro_id":variable,"date_deli":{"$gt":starting_date,"$lte":ending_date}}
-            for x in DisplayData.find(mongo_query_range_date):
-                range_date = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
-                cipher_text = encrypt(Node_query_pub,range_date)
-                signature = sign(private_key,range_date)
-                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_Range_variable_01",host_veri_and_query)
+            print("Received Query request for data between ",starting_date, " and ", ending_date, " of logistics id  ",variable)
+            mongo_query_range_date_variable={"logi_id":variable,"date_deli":{"$gt":starting_date,"$lte":ending_date}}
+            for x in DisplayData.find(mongo_query_range_date_variable):
+                range_variable = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
+                cipher_text = encrypt(Node_query_pub,range_variable)
+                signature = sign(private_key,range_variable)
+                publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_NQ_Range_variable_01",host_veri_and_query)
+                print(range_variable)
 
 # *****************************************************************************************************************************************************
                                             # *********** Simple query Related End ***********
+# *****************************************************************************************************************************************************
+
+# *****************************************************************************************************************************************************
+                                            # *********** Remote query Related start ***********
+# *****************************************************************************************************************************************************
+
+def on_message_print_3(client, userdata, message):
+    if(message.topic=="pharma_query_to_logi_query_1"):
+        # print("123")
+        mess,signature = splitTheMessage1(message.payload)
+        # print(mess)
+        if verify(Node_query_pub,mess,signature):
+            # print(mess)
+            data_from_pharma = mess.split(",")
+            pro_id,logi_id = data_from_pharma[0],data_from_pharma[1]
+            print("Received Query request for ",pro_id, " and logistics id",logi_id)
+            mongo_query_range_date={"uni_pro_id":pro_id,"logi_id":logi_id}
+            for x in DisplayData.find(mongo_query_range_date):
+                logistic_data = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
+                cipher_text = encrypt(Node_query_pub,logistic_data)
+                signature = sign(private_key,logistic_data)
+                print(logistic_data)
+                publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_pharma_query_1",host_remote_query)
+        #    hash_verify(mess)
+
+# *****************************************************************************************************************************************************
+                                            # *********** remote query Related End ***********
 # *****************************************************************************************************************************************************
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)
 def subscribe_thread_2(topic,host2,PORT):
     sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
+def subscribe_thread_3(topic,host3,PORT):
+    # print(host_remote_query)
+    sub.callback(on_message_print_3, topic, hostname=host3, port=PORT)
 
 subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_validator,PORT,)) # Lister from the validator nodes
 subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_veri_and_query,PORT,)) # Lister from the query and verify
-
+subscribe3 = Thread(target=subscribe_thread_3,args=(topic03,host_remote_query,PORT,)) # Listen from pharma query
 subscribe1.start()
 subscribe2.start()
+subscribe3.start()
 subscribe1.join()
 subscribe2.join()
+subscribe3.join()
 
 # sub.callback(on_message_print, ["Validator_Display_01/encrypted","Validator_Display_02/encrypted","Validator_Display_02/encrypted",
 #                                 "NQ_to_CADS_GeneralData01",

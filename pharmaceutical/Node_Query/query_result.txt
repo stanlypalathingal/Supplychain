@@ -1,0 +1,1 @@
+Comp000000001,medicine212,2022-05-23,2024-05-22,Plant01,UK,1,logi0028384,pharmacy_chain12

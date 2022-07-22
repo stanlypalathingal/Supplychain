@@ -93,7 +93,7 @@ def publishResult(value,publish_topic,host):
 
 # global txn_data,block_hash,block_no
 def on_message_print_1(client, userdata, message):
-    if(message.topic=="storage_to_verifier_VO"):
+    if(message.topic=="logi_storage_to_verifier_VO"):
         print("Received VO_s")
         # print(decrypt())
         mess,signature = splitTheMessage(message.payload)
@@ -112,15 +112,15 @@ def on_message_print_1(client, userdata, message):
             signature = sign(private_key,txn_data)
             # print(df.columns.tolist())
             # print(signature)
-            publishResult(cipher_text+b'signature'+signature,"verifier_to_validator_for_VO",host_validator)
-    elif(message.topic =="storage_to_verifier_No_VO"):
+            publishResult(cipher_text+b'signature'+signature,"logi_verifier_to_validator_for_VO",host_validator)
+    elif(message.topic =="logi_storage_to_verifier_No_VO"):
         mess,signature = splitTheMessage(message.payload)
         if  verify(public_key_Node_Display,mess,signature) == True:
             print(mess)
         print("\n")
 
 def on_message_print_2(client, userdata, message):     
-    if(message.topic =="validator_to_verifier_with_VO"):
+    if(message.topic =="logi_validator_to_verifier_with_VO"):
         print("Received VO_b")
         mess,signature = splitTheMessage(message.payload)
         # print(mess)
@@ -141,8 +141,8 @@ def on_message_print_2(client, userdata, message):
         print("\n")
 
 # Subscribe the data
-topic01 = ["storage_to_verifier_VO","storage_to_verifier_No_VO"]
-topic02 = ["validator_to_verifier_with_VO"]
+topic01 = ["logi_storage_to_verifier_VO","logi_storage_to_verifier_No_VO"]
+topic02 = ["logi_validator_to_verifier_with_VO"]
 
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)

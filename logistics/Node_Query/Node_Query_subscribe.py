@@ -9,6 +9,7 @@ host_local=ip["local"]
 host_validator=ip["validator_1"]
 host_verifier = ip["host_veri_and_query_1"]
 host_cloud_ads_1 = ip["cloud_ads_1"]
+host_remote_query = ip["host_veri_and_query_2"]
 # ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
 
@@ -88,7 +89,7 @@ def hash_verify(mess):
     result=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]
     # print(mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4])
     # print(mess[5])
-    print(hashing_details(result))
+    # print(hashing_details(result))
     if(hashing_details(result) == mess[5]):     # mess[6] is the hash value from cloud_cds
         print(result)
     elif(hashing_details(result) != mess[5]):
@@ -109,35 +110,43 @@ def hash_verify(mess):
 
 
 def on_message_print_1(client, userdata, message):
-    if(message.topic=="CADS_to_NQ_GeneralData01"):
+    if(message.topic=="logi_CADS_to_NQ_GeneralData01"):
         mess,signature = splitTheMessage(message.payload)
         if verify(Cloud_ADS_pub,mess,signature):
            hash_verify(mess)
-    elif(message.topic=="CADS_to_NQ_Range_date01"):
+    elif(message.topic=="logi_CADS_to_NQ_Range_date01"):
         mess,signature = splitTheMessage(message.payload)
         if verify(Cloud_ADS_pub,mess,signature):
            hash_verify(mess)
-    elif(message.topic=="CADS_to_NQ_Range_variable_01"):
+    elif(message.topic=="logi_CADS_to_NQ_Range_variable_01"):
         mess,signature = splitTheMessage(message.payload)
         if verify(Cloud_ADS_pub,mess,signature):
            hash_verify(mess)
     # elif(message.topic=="exit"):
     #     client.disconnect()
 
-topic01 = [ "CADS_to_NQ_GeneralData01","CADS_to_NQ_Range_date01","CADS_to_NQ_Range_variable_01"]
+def on_message_print_2(client, userdata, message):
+    if(message.topic=="pharma_query_to_logi_query_1"):
+        mess,signature = splitTheMessage(message.payload)
+        # print(mess)
+        if verify(Cloud_ADS_pub,mess,signature):
+            print(mess)
+        #    hash_verify(mess)
+topic01 = [ "logi_CADS_to_NQ_GeneralData01","logi_CADS_to_NQ_Range_date01","logi_CADS_to_NQ_Range_variable_01"]
+topic02 = ["pharma_query_to_logi_query_1"]
+
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)
-# def subscribe_thread_2(topic,host2,PORT):
-#     sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
+def subscribe_thread_2(topic,host2,PORT):
+    sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
 
 subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_cloud_ads_1,PORT,)) # Listen from the Cloud ADS
-# subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_validator,PORT,)) # Listen from the Full nodes (Validator)
+subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_remote_query,PORT,)) # Listen from pharma query
 
 subscribe1.start()
-# subscribe2.start()
+subscribe2.start()
 subscribe1.join()
-
-# subscribe2.join()
+subscribe2.join()
 # Subscribe the data
 
 

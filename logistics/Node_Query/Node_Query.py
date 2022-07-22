@@ -90,21 +90,21 @@ def askForOptions():
     if(option1==str(1)):
         cipher_text=encrypt(Cloud_ADS_pub,"some data")    
         signature = sign(private_key,"some data")
-        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_GeneralData01",host_cloud_ads_1)      
+        publishResult(cipher_text+ b'signature'+signature,"logi_NQ_to_CADS_GeneralData01",host_cloud_ads_1)      
     elif(option1==str(2)):
         date1 = input("Starting date (yyyy-mm-dd) :  ")
         date2 = input("Ending date (yyyy-mm-dd)   :  ")
         cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2))    
         signature = sign(private_key,date1+","+date2)
-        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_Date_range_01",host_cloud_ads_1)        
+        publishResult(cipher_text+ b'signature'+signature,"logi_NQ_to_CADS_Date_range_01",host_cloud_ads_1)        
         time.sleep(1)
     elif(option1==str(3)):
         date1 = input("Starting date (yyyy-mm-dd) :  ")
         date2 = input("Ending date (yyyy-mm-dd)   :  ")
-        variable = input("Enter the name of Medicine    :  ")
-        cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2+","+variable))    
-        signature = sign(private_key,(date1+","+date2+","+variable))
-        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_Date_variable_01",host_cloud_ads_1)        
+        logistics_id = input("Enter the name of logistic_id    :  ")
+        cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2+","+logistics_id))    
+        signature = sign(private_key,(date1+","+date2+","+logistics_id))
+        publishResult(cipher_text+ b'signature'+signature,"logi_NQ_to_CADS_Date_variable_01",host_cloud_ads_1)        
         time.sleep(1)
 looping=True
 while(looping):

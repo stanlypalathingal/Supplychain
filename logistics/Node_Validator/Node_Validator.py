@@ -134,9 +134,9 @@ def publishResult(value,publish_topic,host):
     pb.single(publish_topic, value, 0, False, host, PORT)
 
 #publish
-def prepareForPublish1(detail,topic,key,host):
-    cipher_text = encrypt(key,detail)
-    publishResult(cipher_text,topic,host)
+# def prepareForPublish1(detail,topic,key,host):
+#     cipher_text = encrypt(key,detail)
+#     publishResult(cipher_text,topic,host)
 
 # This function split the byte string of data and signature from data nodes.
 def splitTheMessage(mess):
@@ -145,11 +145,11 @@ def splitTheMessage(mess):
     return mess,mess1[1] # first variable is message and second variable is the
 
 
-topic01 = ["IoTD01/encrypted","IoTD02/encrypted","IoTD03/encrypted","exit"]
-topic02=  ["signature_node01","verifier_to_validator_for_VO","exit"]
+topic01 = ["logi_dataNode_to_validator","exit"]
+topic02=  ["logi_verifier_to_validator_for_VO","exit"]
 
 def on_message_print_1(client, userdata, message):
-    if(message.topic=="IoTD01/encrypted"):
+    if(message.topic=="logi_dataNode_to_validator"):
         mess,signature = splitTheMessage(message.payload)
         # print(message)
         print(mess)
@@ -161,15 +161,16 @@ def on_message_print_1(client, userdata, message):
             cipher_text2 = encrypt(Node_storage_pub,sending_hash)
             cipher_text3 = encrypt(Node_storage_pub,on_chain_data)
             # print(sending_message)
-            publishResult(cipher_text1+b'message'+cipher_text2+b'message'+cipher_text3,"Validator_Display_01/encrypted",host_cloud_ads_1) # the message is used here as split key point used in the receiver
+            publishResult(cipher_text1+b'message'+cipher_text2+b'message'+cipher_text3,"logi_validator_to_cloudADS",host_cloud_ads_1) # the message is used here as split key point used in the receiver
             
             # sending data to DB
             data_to_DB(sending_message)
             print("\n")
 
 def on_message_print_2(client, userdata, message):    
-    if(message.topic=="verifier_to_validator_for_VO"):
+    if(message.topic=="logi_verifier_to_validator_for_VO"):
         mess,signature = splitTheMessage(message.payload)
+        print(mess)
         if(verify_blockchain(Node_verifier_pub,mess,signature)):
             print(mess)
             print("received request for VO")
@@ -177,7 +178,7 @@ def on_message_print_2(client, userdata, message):
             sending_hash1 = on_chain_data+","+str(block_no_validator)+","+block_hash_validator
             cipher_text1 = encrypt(Node_verifier_pub,sending_hash1)
             signature = sign(private_key,sending_hash1)
-            publishResult(cipher_text1+ b'signature'+signature,"validator_to_verifier_with_VO",host_verifier)
+            publishResult(cipher_text1+ b'signature'+signature,"logi_validator_to_verifier_with_VO",host_verifier)
 
     elif(message.topic=="exit"):
         client.disconnect()

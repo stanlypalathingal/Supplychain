@@ -1,3 +1,4 @@
+from inspect import signature
 import paho.mqtt.publish as pb
 import paho.mqtt.subscribe as sub
 from threading import Thread
@@ -88,15 +89,31 @@ def hash_verify(mess):
     result=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]+","+mess[5]+","+mess[6]+","+mess[7]+","+mess[8]
     if(hashing_details(result) == mess[9]):     # mess[6] is the hash value from cloud_cds
         print(result)
+        data_logistics = mess[0]+","+mess[7]
+        cipher_text = encrypt(Cloud_ADS_pub,data_logistics)
+        signature = sign(private_key,data_logistics)
+        publishResult(cipher_text+b'signature'+signature,"pharma_query_to_logi_query_1",host_local)
+        with open("query_result.txt",'w') as f:
+            f.write(result)
     elif(hashing_details(result) != mess[9]):
         print("Hash not verified of ",result)
 
+def hash_verify_logi(mess):
+    mess=mess.split(",")
+    result=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]
+    # print(mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4])
+    # print(mess[5])
+    # print(hashing_details(result))
+    if(hashing_details(result) == mess[5]):     # mess[6] is the hash value from cloud_cds
+        print(result)
+    elif(hashing_details(result) != mess[5]):
+        print("Hash not verified of ",result)
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related Start ***********
 # *****************************************************************************************************************************************************
 # function to publish
-# def publishResult(value,publish_topic,host):
-#     pb.single(publish_topic, value, 0, False, host, PORT)
+def publishResult(value,publish_topic,host):
+    pb.single(publish_topic, value, 0, False, host, PORT)
 
 
 # #publish and Subscribe
@@ -104,6 +121,7 @@ def hash_verify(mess):
 #     cipher_text = encrypt(key,detail)
 #     publishResult(cipher_text,topic)
 
+# global q_result
 
 def on_message_print_1(client, userdata, message):
     if(message.topic=="CADS_to_NQ_GeneralData01"):
@@ -121,14 +139,25 @@ def on_message_print_1(client, userdata, message):
     # elif(message.topic=="exit"):
     #     client.disconnect()
 
+# for the data from the logistic data
+def on_message_print_2(client, userdata, message):
+    # print("123")
+    if(message.topic=="logi_CADS_to_pharma_query_1"):
+        mess,signature = splitTheMessage(message.payload)
+        if verify(Cloud_ADS_pub,mess,signature):
+           hash_verify_logi(mess)
+
 topic01 = [ "CADS_to_NQ_GeneralData01","CADS_to_NQ_Range_date01","CADS_to_NQ_Range_variable_01"]
+topic02 = ["logi_CADS_to_pharma_query_1"]
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)
-# def subscribe_thread_2(topic,host2,PORT):
-#     sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
+
+def subscribe_thread_2(topic,host2,PORT):
+    # print(host2)
+    sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
 
 subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_cloud_ads_1,PORT,)) # Listen from the Cloud ADS
-# subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_validator,PORT,)) # Listen from the Full nodes (Validator)
+subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_local,PORT,)) # Listen from the logi_CADS
 
 subscribe1.start()
 # subscribe2.start()

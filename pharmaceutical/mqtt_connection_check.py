@@ -11,7 +11,8 @@ host_local=ip["local"]
 host_validator=ip["validator_1"]
 host_verifier = ip["host_veri_and_query_1"]
 host_cloud_ads_1 = ip["cloud_ads_1"]
-ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
+remote = ip["remote"]
+ip =[host_local,host_cloud_ads_1,host_validator,host_verifier,remote]
 PORT = 1883
 
 def on_connect(client,userdata,flags,rc):
@@ -19,7 +20,7 @@ def on_connect(client,userdata,flags,rc):
         print ("connecetd")
 for x in ip:
     client=mqtt.Client("python1")
-    print(x)
+    # print(x)
     client.on_connect=on_connect
     client.connect(x)
     client.loop_start()

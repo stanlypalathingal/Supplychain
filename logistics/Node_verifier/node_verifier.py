@@ -89,7 +89,7 @@ def prepareForPublish1(detail,topic,key,host):
 
 def askForData():
     data_for_verification = input("Enter the data to be verified  ")
-    prepareForPublish1(data_for_verification,"verifier_to_storage_for_VO",public_key_Node_Display,host_cloud_ads_1)
+    prepareForPublish1(data_for_verification,"logi_verifier_to_storage_for_VO",public_key_Node_Display,host_cloud_ads_1)
     print("\n")
 
 looping=True
