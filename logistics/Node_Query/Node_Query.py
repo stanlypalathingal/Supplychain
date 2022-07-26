@@ -14,6 +14,7 @@ host_local=ip["local"]
 host_validator=ip["validator_1"]
 host_verifier = ip["host_veri_and_query_1"]
 host_cloud_ads_1 = ip["cloud_ads_1"]
+host_remote_query = ip["host_veri_and_query_2"]
 # ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
 
@@ -114,7 +115,19 @@ while(looping):
         time.sleep(5)
     elif(option1=="n"):
         # looping==False
-        print("exit the subscribe")
+        
+        publishResult("exit","logi_NV_exit",host_local)  
+        print("exit the subscribe of Validator")
+        publishResult("exit","logi_NVer_exit",host_local)  
+        print("exit the subscribe of Verifier")
+        publishResult("exit","logi_CADS_exit",host_local)  
+        print("exit the subscribe of Cloud ADS")
+        publishResult("exit","logi_CADS_exit",host_remote_query)  
+        print("exit the subscribe of Cloud ADS")
+        publishResult("exit","logi_NQ_exit",host_local)  
+        print("exit the subscribe of Query")
+        publishResult("exit","logi_NQ_exit",host_remote_query)  
+        print("exit the subscribe of Query")
         sys.exit()
         sys.exit()
         

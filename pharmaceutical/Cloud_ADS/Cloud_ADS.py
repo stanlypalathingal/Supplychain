@@ -98,6 +98,7 @@ def splitTheMessage(mess):
     return mess_1,mess_2,mess_3 # first variable is message and second variable is the
 
 def splitTheMessage1(mess):
+    # print(mess)
     mess1=mess.split(b'signature')
     mess =(decrypt(private_key,(mess1[0])))
     return mess,mess1[1] # first variable is message and second variable is the signature
@@ -118,17 +119,20 @@ def publishResult(value,publish_topic,host):
     pb.single(publish_topic, value, 0, False, host, PORT)
 
 
-topic01=["Validator_Display_01/encrypted"] # for the validator data
-topic02= ["NQ_to_CADS_GeneralData01","NQ_to_CADS_Date_range_01","NQ_to_CADS_Date_variable_01",
-            "verifier_to_storage_for_VO"] # for query data
+topic01=["pharma_Validator_Display_01/encrypted","CADS_exit"] # for the validator data
+topic02= ["pharma_NQ_to_CADS_GeneralData01","pharma_NQ_to_CADS_Date_range_01","pharma_NQ_to_CADS_Date_variable_01",
+            "pharma_verifier_to_storage_for_VO","CADS_exit"] # for query data
 
 # *****************************************************************************************************************************************************
                                             # *********** Receiving blockchain Related Data Start ***********
 # *****************************************************************************************************************************************************
 def on_message_print_1(client, userdata, message):
     # print(message)
-    if(message.topic == "Validator_Display_01/encrypted"):
+    if(message.topic == "pharma_Validator_Display_01/encrypted"):
         data_to_DB(message)
+    elif(message.topic=="CADS_exit"):
+        print("Exit the Cloud ADS")
+        client.disconnect()
 # *****************************************************************************************************************************************************
                                             # ***********  Receiving blockchain Related Data End ***********
 # *****************************************************************************************************************************************************\
@@ -138,35 +142,40 @@ def on_message_print_1(client, userdata, message):
                                             # *********** Verification Object Related Start ***********
 # *****************************************************************************************************************************************************
 def on_message_print_2(client, userdata, message):
-    if(message.topic =="verifier_to_storage_for_VO"):
-        received_message = decrypt(private_key,message.payload)
-        print("received data to be verified   :", received_message)
-        hash_value = hashing_details(received_message)
-        if(print_result=="yes"):
-            print(hash_value)
-        mongo_query_prepare= {"hash": hash_value}
+    if(message.topic =="pharma_verifier_to_storage_for_VO"):
+        # print("123")
+        mess,signature = splitTheMessage1(message.payload)
+        # print(mess)
+        # print(signature)
+        if(verify(Node_verifier_pub,mess,signature)):
+            # received_message = decrypt(private_key,message.payload)
+            print("received data to be verified   :", mess)
+            hash_value = hashing_details(mess)
+            if(print_result=="yes"):
+                print(hash_value)
+            mongo_query_prepare= {"hash": hash_value}
 
-        # Pymongo cursor does not get stored. THis is to check the presentc of value in the DB
-        # even assigned, it will point back to the original variable.
-        if (len(list(DisplayData.find(mongo_query_prepare)))) ==0:
-            cipher_text = encrypt(Node_verifier_pub,"This value or data not present / available ")
-            signature = sign(private_key,"This value or data not present / available ")
-            print("Value Not present in the DB")
-            publishResult(cipher_text+b'signature'+signature,"storage_to_verifier_No_VO",host_veri_and_query)
-        mongo_query_execute=DisplayData.find(mongo_query_prepare)
-        for x in mongo_query_execute:
-            # print(x)
-            if(print_result == "yes"):
-                print("On-chain Data     :", x["on_chain_data"])
-                print("Transaction hash  :", x["Txn_hash"])  # return the same result as that of the result variable
-                print("block hash        :", x["block_hash"])
-                print("block Number :",x["block_no"])
-                print("\n")
-            # sending_hash = x["Txn_hash"]+","+x["block_no"]+","+x["block_hash"]
-            sending_hash = x["on_chain_data"]+","+ x["Txn_hash"]+","+x["block_no"]+","+x["block_hash"]
-            cipher_text = encrypt(Node_verifier_pub,sending_hash)
-            signature = sign(private_key,sending_hash)
-            publishResult(cipher_text+b'signature'+signature,"storage_to_verifier_VO",host_veri_and_query)
+            # Pymongo cursor does not get stored. THis is to check the presentc of value in the DB
+            # even assigned, it will point back to the original variable.
+            if (len(list(DisplayData.find(mongo_query_prepare)))) ==0:
+                cipher_text = encrypt(Node_verifier_pub,"This value or data not present / available ")
+                signature = sign(private_key,"This value or data not present / available ")
+                print("Value Not present in the DB")
+                publishResult(cipher_text+b'signature'+signature,"pharma_storage_to_verifier_No_VO",host_veri_and_query)
+            mongo_query_execute=DisplayData.find(mongo_query_prepare)
+            for x in mongo_query_execute:
+                # print(x)
+                if(print_result == "yes"):
+                    print("On-chain Data     :", x["on_chain_data"])
+                    print("Transaction hash  :", x["Txn_hash"])  # return the same result as that of the result variable
+                    print("block hash        :", x["block_hash"])
+                    print("block Number :",x["block_no"])
+                    print("\n")
+                # sending_hash = x["Txn_hash"]+","+x["block_no"]+","+x["block_hash"]
+                sending_hash = x["on_chain_data"]+","+ x["Txn_hash"]+","+x["block_no"]+","+x["block_hash"]
+                cipher_text = encrypt(Node_verifier_pub,sending_hash)
+                signature = sign(private_key,sending_hash)
+                publishResult(cipher_text+b'signature'+signature,"pharma_storage_to_verifier_VO",host_veri_and_query)
 
 # *****************************************************************************************************************************************************
                                             # *********** Verification Object Related End ***********
@@ -177,20 +186,25 @@ def on_message_print_2(client, userdata, message):
 # *****************************************************************************************************************************************************
     
     # Get some general data
-    elif(message.topic=="NQ_to_CADS_GeneralData01"):
+    elif(message.topic=="pharma_NQ_to_CADS_GeneralData01"):
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
             print("Received Query request for ",mess)
-            mongo_query_prepare_general={"pro_name":"medicine212"} # kept this value as default
+            mongo_query_prepare_general={"pro_name":"medicine013"} # kept this value as default
             for x in DisplayData.find(mongo_query_prepare_general):
                 general_result = x["uni_pro_id"]+","+x["pro_name"]+","+x["pro_mfg_date"]+","+x["pro_exp_date"]+","+x["plant"]+","+x["prod_country"]+","+x["weight"]+","+x["logi_id"]+","+x["deli_location"]+","+x["hash"]
-                print(general_result)
+                if(print_result == "yes"):
+                    print(general_result)
                 cipher_text = encrypt(Node_query_pub,general_result)
                 signature = sign(private_key,general_result)
-                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_GeneralData01",host_veri_and_query)
-    
+                publishResult(cipher_text+b'signature'+signature,"pharma_CADS_to_NQ_GeneralData01",host_veri_and_query)
+                # print("send data")
+            cipher_text1 = encrypt(Node_query_pub,"done,,,,,,,,")
+            signature1 = sign(private_key,"done,,,,,,,,")
+            publishResult(cipher_text1+b'signature'+signature1,"pharma_CADS_to_NQ_GeneralData01",host_veri_and_query)
+            # publishResult("done","pharma_CADS_to_NQ/done",host_veri_and_query)
     # Get the range query of two datetime
-    elif(message.topic=="NQ_to_CADS_Date_range_01"):
+    elif(message.topic=="pharma_NQ_to_CADS_Date_range_01"):
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
             dates = mess.split(",")
@@ -199,13 +213,16 @@ def on_message_print_2(client, userdata, message):
             mongo_query_range_date={"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
             for x in DisplayData.find(mongo_query_range_date):
                 range_date = x["uni_pro_id"]+","+x["pro_name"]+","+x["pro_mfg_date"]+","+x["pro_exp_date"]+","+x["plant"]+","+x["prod_country"]+","+x["weight"]+","+x["logi_id"]+","+x["deli_location"]+","+x["hash"]
-                print(range_date)
+                if(print_result == "yes"):
+                    print(range_date)
                 cipher_text = encrypt(Node_query_pub,range_date)
                 signature = sign(private_key,range_date)
-                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_Range_date01",host_veri_and_query)
-    
+                publishResult(cipher_text+b'signature'+signature,"pharma_CADS_to_NQ_Range_date01",host_veri_and_query)
+            cipher_text2 = encrypt(Node_query_pub,"done,,,,,,,,")
+            signature2 = sign(private_key,"done,,,,,,,,")
+            publishResult(cipher_text2+b'signature'+signature2,"pharma_CADS_to_NQ_Range_date01",host_veri_and_query)
     # Get datetime range quey of a particular variable
-    elif(message.topic=="NQ_to_CADS_Date_variable_01"):
+    elif(message.topic=="pharma_NQ_to_CADS_Date_variable_01"):
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
             dates = mess.split(",")
@@ -216,8 +233,16 @@ def on_message_print_2(client, userdata, message):
                 range_date = x["uni_pro_id"]+","+x["pro_name"]+","+x["pro_mfg_date"]+","+x["pro_exp_date"]+","+x["plant"]+","+x["prod_country"]+","+x["weight"]+","+x["logi_id"]+","+x["deli_location"]+","+x["hash"]
                 cipher_text = encrypt(Node_query_pub,range_date)
                 signature = sign(private_key,range_date)
-                publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_Range_variable_01",host_veri_and_query)
+                publishResult(cipher_text+b'signature'+signature,"pharma_CADS_to_NQ_Range_variable_01",host_veri_and_query)
+                if(print_result == "yes"):
+                    print(range_date)
+            cipher_text2 = encrypt(Node_query_pub,"done,,,,,,,,")
+            signature2 = sign(private_key,"done,,,,,,,,")
+            publishResult(cipher_text2+b'signature'+signature2,"pharma_CADS_to_NQ_Range_variable_01",host_veri_and_query)
 
+    elif(message.topic=="CADS_exit"):
+        print("Exit the Cloud ADS")
+        client.disconnect()
 # *****************************************************************************************************************************************************
                                             # *********** Simple query Related End ***********
 # *****************************************************************************************************************************************************

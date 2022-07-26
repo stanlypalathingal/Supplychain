@@ -122,9 +122,9 @@ def on_message_print_1(client, userdata, message):
         mess,signature = splitTheMessage(message.payload)
         if verify(Cloud_ADS_pub,mess,signature):
            hash_verify(mess)
-    # elif(message.topic=="exit"):
-    #     client.disconnect()
-
+    elif(message.topic=="logi_NQ_exit"):
+        client.disconnect()
+        print("exit from logi_Query")
 def on_message_print_2(client, userdata, message):
     if(message.topic=="pharma_query_to_logi_query_1"):
         mess,signature = splitTheMessage(message.payload)
@@ -132,8 +132,12 @@ def on_message_print_2(client, userdata, message):
         if verify(Cloud_ADS_pub,mess,signature):
             print(mess)
         #    hash_verify(mess)
-topic01 = [ "logi_CADS_to_NQ_GeneralData01","logi_CADS_to_NQ_Range_date01","logi_CADS_to_NQ_Range_variable_01"]
-topic02 = ["pharma_query_to_logi_query_1"]
+    elif(message.topic=="logi_NQ_exit"):
+        client.disconnect()
+        print("exit from logi_Query")
+
+topic01 = [ "logi_CADS_to_NQ_GeneralData01","logi_CADS_to_NQ_Range_date01","logi_CADS_to_NQ_Range_variable_01","logi_NQ_exit"]
+topic02 = ["pharma_query_to_logi_query_1","logi_NQ_exit"]
 
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)

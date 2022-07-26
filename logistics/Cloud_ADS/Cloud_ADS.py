@@ -119,10 +119,10 @@ def publishResult(value,publish_topic,host):
     pb.single(publish_topic, value, 0, False, host, PORT)
 
 
-topic01=["logi_validator_to_cloudADS"] # for the validator data
+topic01=["logi_validator_to_cloudADS","logi_CADS_exit"] # for the validator data
 topic02= ["logi_NQ_to_CADS_GeneralData01","logi_NQ_to_CADS_Date_range_01","logi_NQ_to_CADS_Date_variable_01",
-            "logi_verifier_to_storage_for_VO"] # for query data
-topic03 = ["pharma_query_to_logi_query_1"]
+            "logi_verifier_to_storage_for_VO","logi_CADS_exit"] # for query data
+topic03 = ["pharma_query_to_logi_query_1","pharma_to_logi_done_1","logi_CADS_exit"]
 
 # *****************************************************************************************************************************************************
                                             # *********** Receiving blockchain Related Data Start ***********
@@ -131,6 +131,9 @@ def on_message_print_1(client, userdata, message):
     # print(message)
     if(message.topic == "logi_validator_to_cloudADS"):
         data_to_DB(message)
+    elif(message.topic=="logi_CADS_exit"):
+        client.disconnect()
+        print("exit from logi_CADS")
 # *****************************************************************************************************************************************************
                                             # ***********  Receiving blockchain Related Data End ***********
 # *****************************************************************************************************************************************************\
@@ -182,26 +185,30 @@ def on_message_print_2(client, userdata, message):
     elif(message.topic=="logi_NQ_to_CADS_GeneralData01"):
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
-            print("Received Query request for ",mess)
+            if(print_result == "yes"):
+                print("Received Query request for ",mess)
             mongo_query_prepare_general={"logi_id":"logi0003885"} # kept this value as default
             for x in DisplayData.find(mongo_query_prepare_general):
                 general_result = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
-                print(general_result)
+                if(print_result == "yes"):
+                    print(general_result)
                 cipher_text = encrypt(Node_query_pub,general_result)
                 signature = sign(private_key,general_result)
                 publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_NQ_GeneralData01",host_veri_and_query)
-    
+                
     # Get the range query of two datetime
     elif(message.topic=="logi_NQ_to_CADS_Date_range_01"):
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
             dates = mess.split(",")
             starting_date,ending_date = dates[0],dates[1]
-            print("Received Query request for data between ",starting_date, " and ", ending_date)
+            if(print_result == "yes"):
+                print("Received Query request for data between ",starting_date, " and ", ending_date)
             mongo_query_range_date={"date_deli":{"$gt":starting_date,"$lte":ending_date}}
             for x in DisplayData.find(mongo_query_range_date):
                 range_date = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
-                print(range_date)
+                if(print_result == "yes"):
+                    print(range_date)
                 cipher_text = encrypt(Node_query_pub,range_date)
                 signature = sign(private_key,range_date)
                 publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_NQ_Range_date01",host_veri_and_query)
@@ -212,15 +219,20 @@ def on_message_print_2(client, userdata, message):
         if(verify(Node_query_pub,mess,signature)):
             dates = mess.split(",")
             starting_date,ending_date,variable = dates[0],dates[1],dates[2]
-            print("Received Query request for data between ",starting_date, " and ", ending_date, " of logistics id  ",variable)
+            if(print_result == "yes"):
+                print("Received Query request for data between ",starting_date, " and ", ending_date, " of logistics id  ",variable)
             mongo_query_range_date_variable={"logi_id":variable,"date_deli":{"$gt":starting_date,"$lte":ending_date}}
             for x in DisplayData.find(mongo_query_range_date_variable):
                 range_variable = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
                 cipher_text = encrypt(Node_query_pub,range_variable)
                 signature = sign(private_key,range_variable)
                 publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_NQ_Range_variable_01",host_veri_and_query)
-                print(range_variable)
-
+                if(print_result == "yes"):
+                    print(range_variable)
+                
+    elif(message.topic=="logi_CADS_exit"):
+        client.disconnect()
+        print("exit from logi_CADS")
 # *****************************************************************************************************************************************************
                                             # *********** Simple query Related End ***********
 # *****************************************************************************************************************************************************
@@ -233,7 +245,7 @@ def on_message_print_3(client, userdata, message):
     if(message.topic=="pharma_query_to_logi_query_1"):
         # print("123")
         mess,signature = splitTheMessage1(message.payload)
-        # print(mess)
+        print(mess)
         if verify(Node_query_pub,mess,signature):
             # print(mess)
             data_from_pharma = mess.split(",")
@@ -247,7 +259,12 @@ def on_message_print_3(client, userdata, message):
                 print(logistic_data)
                 publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_pharma_query_1",host_remote_query)
         #    hash_verify(mess)
-
+                # print(cipher_text+b'signature'+signature)
+    elif(message.topic =="pharma_to_logi_done_1"):
+        publishResult("done","logi_CADS_to_pharma_query/done",host_remote_query)
+    elif(message.topic=="logi_CADS_exit"):
+        client.disconnect()
+        print("exit from logi_CADS")
 # *****************************************************************************************************************************************************
                                             # *********** remote query Related End ***********
 # *****************************************************************************************************************************************************

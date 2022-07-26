@@ -1,8 +1,15 @@
-from inspect import signature
+import warnings
+warnings.filterwarnings("ignore")
+
+from datetime import datetime
+import time
+import pandas as pd
 import paho.mqtt.publish as pb
 import paho.mqtt.subscribe as sub
 from threading import Thread
 import json
+import queue
+import sys
 with open('../mqtt_ip.json') as f:
     ip=json.load(f)
 # print(config['ip_address'])
@@ -13,7 +20,10 @@ host_cloud_ads_1 = ip["cloud_ads_1"]
 # ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
 
-
+df_pharma_data = pd.DataFrame()
+df_logi_data = pd.DataFrame()
+list_pharma_data=[]
+list_logi_data = []
 # *****************************************************************************************************************************************************
                                             # *********** Cryptography Related Start ***********
 # *****************************************************************************************************************************************************
@@ -85,29 +95,64 @@ def splitTheMessage(mess):
 
 # this function does the simple verification. Checks the data and the hash received are correct or not
 def hash_verify(mess):
+    global list_pharma_data,df_pharma_data
     mess=mess.split(",")
-    result=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]+","+mess[5]+","+mess[6]+","+mess[7]+","+mess[8]
-    if(hashing_details(result) == mess[9]):     # mess[6] is the hash value from cloud_cds
-        print(result)
-        data_logistics = mess[0]+","+mess[7]
-        cipher_text = encrypt(Cloud_ADS_pub,data_logistics)
-        signature = sign(private_key,data_logistics)
-        publishResult(cipher_text+b'signature'+signature,"pharma_query_to_logi_query_1",host_local)
-        with open("query_result.txt",'w') as f:
-            f.write(result)
-    elif(hashing_details(result) != mess[9]):
-        print("Hash not verified of ",result)
+    # print(mess)
+    if(mess[0]=="done"):
+        # print("done the process")
+        cipher_text1 = encrypt(Cloud_ADS_pub,"done,")
+        signature1 = sign(private_key,"done,")
+        publishResult(cipher_text1+b'signature'+signature1,"pharma_query_to_logi_query_1",host_local)
+        df_pharma_data=df_pharma_data.append(list_pharma_data,ignore_index=True)
+        list_pharma_data.clear()
+        print("received data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
+
+    elif(mess[0]!="done"):
+        result_1=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]+","+mess[5]+","+mess[6]+","+mess[7]+","+mess[8]
+        if(hashing_details(result_1) == mess[9]):     # mess[6] is the hash value from cloud_cds
+            # print(result_1)
+            pharma_dict ={'uni_pro_id':mess[0],'pro_name':mess[1],'pro_mfg_date':mess[2],'pro_exp_date':mess[3], 'plant':mess[4],'prod_country':mess[5],'weight':mess[6],'logi_id':mess[7],'deli_location':mess[8]}
+            data_logistics = mess[0]+","+mess[7]
+            cipher_text = encrypt(Cloud_ADS_pub,data_logistics)
+            signature = sign(private_key,data_logistics)
+            publishResult(cipher_text+b'signature'+signature,"pharma_query_to_logi_query_1",host_local)
+            list_pharma_data.append(pharma_dict)
+            # with open("query_result.txt",'w') as f:
+            #     f.write(result)
+    elif(hashing_details(result_1) != mess[9]):
+        print("Hash not verified of ",result_1)
 
 def hash_verify_logi(mess):
+    global df_pharma_data,df_logi_data,list_logi_data,process_status
     mess=mess.split(",")
-    result=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]
-    # print(mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4])
-    # print(mess[5])
-    # print(hashing_details(result))
-    if(hashing_details(result) == mess[5]):     # mess[6] is the hash value from cloud_cds
-        print(result)
+    if(mess[0]!="done"):
+        result=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]
+        # print(mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4])
+        # print(mess[5])
+        # print(hashing_details(result))
+        if(hashing_details(result) == mess[5]):     # mess[6] is the hash value from cloud_cds
+            # print(result)
+            logi_dict={'logi_id':mess[0],'uni_pro_id':mess[1],'date_rec':mess[2],'date_deli':mess[3], 'deli_location':mess[4]}
+            list_logi_data.append(logi_dict)
+    elif(mess[0]=="done"):
+        df_logi_data=df_logi_data.append(list_logi_data,ignore_index=True)
+        print("received data from logistics at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])    
+        list_logi_data.clear()
+        # print(df_pharma_data)
+        # print(df_logi_data)
+        df=pd.merge(df_pharma_data,df_logi_data, on='uni_pro_id',how = 'inner')
+        print(df)
+        print("Joined data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])   
+        df_logi_data=pd.DataFrame()
+        df_pharma_data=pd.DataFrame()
+
     elif(hashing_details(result) != mess[5]):
         print("Hash not verified of ",result)
+
+def verify_query_data(message):
+    mess,signature = splitTheMessage(message)
+    if verify(Cloud_ADS_pub,mess,signature):
+        hash_verify(mess)
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related Start ***********
 # *****************************************************************************************************************************************************
@@ -123,32 +168,72 @@ def publishResult(value,publish_topic,host):
 
 # global q_result
 
+# Queues
+phrama_CADS_to_NQ_GeneralData01_queue = queue.Queue()
+process_status =True
+
 def on_message_print_1(client, userdata, message):
-    if(message.topic=="CADS_to_NQ_GeneralData01"):
-        mess,signature = splitTheMessage(message.payload)
-        if verify(Cloud_ADS_pub,mess,signature):
-           hash_verify(mess)
-    elif(message.topic=="CADS_to_NQ_Range_date01"):
-        mess,signature = splitTheMessage(message.payload)
-        if verify(Cloud_ADS_pub,mess,signature):
-           hash_verify(mess)
-    elif(message.topic=="CADS_to_NQ_Range_variable_01"):
-        mess,signature = splitTheMessage(message.payload)
-        if verify(Cloud_ADS_pub,mess,signature):
-           hash_verify(mess)
-    # elif(message.topic=="exit"):
-    #     client.disconnect()
+    global list_pharma_data,df_pharma_data
+    if(message.topic=="pharma_CADS_to_NQ_GeneralData01"):
+        # verify_query_data(message.payload)
+        phrama_CADS_to_NQ_GeneralData01_queue.put((message.payload, message.topic))
+        # mess,signature = splitTheMessage(message.payload)
+        # if verify(Cloud_ADS_pub,mess,signature):
+        #    hash_verify(mess)
+    elif(message.topic=="pharma_CADS_to_NQ_Range_date01"):
+        verify_query_data(message.payload)
+        # phrama_CADS_to_NQ_GeneralData01_queue.put((message.payload, message.topic))
+        # mess,signature = splitTheMessage(message.payload)
+        # if verify(Cloud_ADS_pub,mess,signature):
+        #    hash_verify(mess)
+    elif(message.topic=="pharma_CADS_to_NQ_Range_variable_01"):
+        verify_query_data(message.payload)
+        # mess,signature = splitTheMessage(message.payload)
+        # if verify(Cloud_ADS_pub,mess,signature):
+        #    hash_verify(mess)
+    # elif(message.topic=="pharma_CADS_to_NQ/done"):
+    #     if((message.payload).decode("utf-8")=="done"):
+    #         # print(list_pharma_data)
+    #         df_pharma_data=df_pharma_data.append(list_pharma_data,ignore_index=True)
+    #         list_pharma_data.clear()
+    #         print("received data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
+    #         publishResult("done","pharma_to_logi_done_1",host_local)
+    #         # print(df_pharma_data)
+    elif(message.topic=="NQ_exit"):
+        print("exit the query")
+        client.disconnect()
 
 # for the data from the logistic data
 def on_message_print_2(client, userdata, message):
-    # print("123")
+    global df_pharma_data,df_logi_data,list_logi_data,process_status
     if(message.topic=="logi_CADS_to_pharma_query_1"):
         mess,signature = splitTheMessage(message.payload)
         if verify(Cloud_ADS_pub,mess,signature):
            hash_verify_logi(mess)
+    # elif(message.topic=="logi_CADS_to_pharma_query/done"):
+    #     if((message.payload).decode("utf-8")=="done"):
+    #         # print(list_pharma_data)
+    #         df_logi_data=df_logi_data.append(list_logi_data,ignore_index=True)
+    #         print("received data from logistics at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])    
+    #         list_logi_data.clear()
+    #     # print(df_pharma_data)
+    #     # print(df_logi_data)
+    #     df=pd.merge(df_pharma_data,df_logi_data, on='uni_pro_id',how = 'inner')
+    #     print(df)
+    #     print("Joined data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])   
+    #     df_logi_data=pd.DataFrame()
+    #     df_pharma_data=pd.DataFrame()
+            
+    elif(message.topic=="NQ_exit"):
+        print("exit the query")
+        process_status=False
+        print(process_status)
+        client.disconnect()
+        sys.exit()
 
-topic01 = [ "CADS_to_NQ_GeneralData01","CADS_to_NQ_Range_date01","CADS_to_NQ_Range_variable_01"]
-topic02 = ["logi_CADS_to_pharma_query_1"]
+topic01 = [ "pharma_CADS_to_NQ_GeneralData01","pharma_CADS_to_NQ_Range_date01","pharma_CADS_to_NQ_Range_variable_01","pharma_CADS_to_NQ/done","NQ_exit"]
+topic02 = ["logi_CADS_to_pharma_query_1","logi_CADS_to_pharma_query/done","NQ_exit"]
+
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)
 
@@ -156,14 +241,40 @@ def subscribe_thread_2(topic,host2,PORT):
     # print(host2)
     sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
 
+def process_thread_1():
+    global process_status
+    while process_status:
+        message = phrama_CADS_to_NQ_GeneralData01_queue.get(block=True)
+        topic = message[1]
+        payload = message[0]
+        verify_query_data(payload)
+
+        # if topic == "pharma_CADS_to_NQ/done":
+        #     if((message).decode("utf-8")=="done"):
+        #         # print(list_pharma_data)
+        #         df_pharma_data=df_pharma_data.append(list_pharma_data,ignore_index=True)
+        #         list_pharma_data.clear()
+        #         print("received data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
+        #         # publishResult("done","pharma_to_logi_done_1",host_local)
+        # else:
+        #     verify_query_data(payload)
+        # # if topic == "":
+
+        
+
+
 subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_cloud_ads_1,PORT,)) # Listen from the Cloud ADS
 subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_local,PORT,)) # Listen from the logi_CADS
 
+process1 = Thread(target=process_thread_1)
+
 subscribe1.start()
-# subscribe2.start()
+subscribe2.start()
+process1.start()
 subscribe1.join()
 
-# subscribe2.join()
+subscribe2.join()
+process1.join()
 # Subscribe the data
 
 

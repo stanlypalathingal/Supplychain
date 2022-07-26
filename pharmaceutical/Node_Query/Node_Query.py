@@ -3,7 +3,7 @@ import sys
 from subprocess import call
 from  threading import Thread
 import paho.mqtt.publish as pb
-
+from datetime import datetime
 
 # Load the json file with walle addresses
 import json
@@ -90,13 +90,15 @@ def askForOptions():
     if(option1==str(1)):
         cipher_text=encrypt(Cloud_ADS_pub,"some data")    
         signature = sign(private_key,"some data")
-        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_GeneralData01",host_cloud_ads_1)      
+        publishResult(cipher_text+ b'signature'+signature,"pharma_NQ_to_CADS_GeneralData01",host_cloud_ads_1)
+        print("\nSend specific request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])      
     elif(option1==str(2)):
         date1 = input("Starting date (yyyy-mm-dd) :  ")
         date2 = input("Ending date (yyyy-mm-dd)   :  ")
         cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2))    
         signature = sign(private_key,date1+","+date2)
-        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_Date_range_01",host_cloud_ads_1)        
+        publishResult(cipher_text+ b'signature'+signature,"pharma_NQ_to_CADS_Date_range_01",host_cloud_ads_1)
+        print("\nSend range request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])          
         time.sleep(1)
     elif(option1==str(3)):
         date1 = input("Starting date (yyyy-mm-dd) :  ")
@@ -104,7 +106,8 @@ def askForOptions():
         variable = input("Enter the name of Medicine    :  ")
         cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2+","+variable))    
         signature = sign(private_key,(date1+","+date2+","+variable))
-        publishResult(cipher_text+ b'signature'+signature,"NQ_to_CADS_Date_variable_01",host_cloud_ads_1)        
+        publishResult(cipher_text+ b'signature'+signature,"pharma_NQ_to_CADS_Date_variable_01",host_cloud_ads_1) 
+        print("\nSend range and variable request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])         
         time.sleep(1)
 looping=True
 while(looping):
@@ -114,7 +117,20 @@ while(looping):
         time.sleep(5)
     elif(option1=="n"):
         # looping==False
-        print("exit the subscribe")
+        publishResult("exit the subscribe","NQ_exit",host_local)
+
+        publishResult("exit the subscribe","NV_exit",host_local)
+        print("exit the subscribe Validator")
+
+        publishResult("exit the subscribe","CADS_exit",host_local)
+        print("exit the subscribe cloud ADS")
+
+        publishResult("exit the subscribe","NVer_exit",host_local)
+        print("exit the subscribe verifier")
+        publishResult("exit the subscribe","NVer_exit",host_cloud_ads_1)
+        print("exit the subscribe verifier")
+        publishResult("exit the subscribe","NVer_exit",host_validator)
+        print("exit the subscribe verifier")
         sys.exit()
         sys.exit()
         

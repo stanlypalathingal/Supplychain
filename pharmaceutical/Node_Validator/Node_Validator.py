@@ -145,11 +145,11 @@ def splitTheMessage(mess):
     return mess,mess1[1] # first variable is message and second variable is the
 
 
-topic01 = ["IoTD01/encrypted","IoTD02/encrypted","IoTD03/encrypted","exit"]
-topic02=  ["signature_node01","verifier_to_validator_for_VO","exit"]
+topic01 = ["pharma_IoTD01/encrypted","IoTD02/encrypted","IoTD03/encrypted","NV_exit"]
+topic02=  ["pharma_verifier_to_validator_for_VO","NV_exit"]
 
 def on_message_print_1(client, userdata, message):
-    if(message.topic=="IoTD01/encrypted"):
+    if(message.topic=="pharma_IoTD01/encrypted"):
         mess,signature = splitTheMessage(message.payload)
         # print(message)
         print(mess)
@@ -161,14 +161,17 @@ def on_message_print_1(client, userdata, message):
             cipher_text2 = encrypt(Node_storage_pub,sending_hash)
             cipher_text3 = encrypt(Node_storage_pub,on_chain_data)
             # print(sending_message)
-            publishResult(cipher_text1+b'message'+cipher_text2+b'message'+cipher_text3,"Validator_Display_01/encrypted",host_cloud_ads_1) # the message is used here as split key point used in the receiver
+            publishResult(cipher_text1+b'message'+cipher_text2+b'message'+cipher_text3,"pharma_Validator_Display_01/encrypted",host_cloud_ads_1) # the message is used here as split key point used in the receiver
             
             # sending data to DB
             data_to_DB(sending_message)
             print("\n")
+    elif(message.topic=="NV_exit"):
+        print("Exit the Validator")
+        client.disconnect()
 
 def on_message_print_2(client, userdata, message):    
-    if(message.topic=="verifier_to_validator_for_VO"):
+    if(message.topic=="pharma_verifier_to_validator_for_VO"):
         mess,signature = splitTheMessage(message.payload)
         if(verify_blockchain(Node_verifier_pub,mess,signature)):
             print(mess)
@@ -177,9 +180,10 @@ def on_message_print_2(client, userdata, message):
             sending_hash1 = on_chain_data+","+str(block_no_validator)+","+block_hash_validator
             cipher_text1 = encrypt(Node_verifier_pub,sending_hash1)
             signature = sign(private_key,sending_hash1)
-            publishResult(cipher_text1+ b'signature'+signature,"validator_to_verifier_with_VO",host_verifier)
+            publishResult(cipher_text1+ b'signature'+signature,"pharma_validator_to_verifier_with_VO",host_verifier)
 
-    elif(message.topic=="exit"):
+    elif(message.topic=="NV_exit"):
+        print("Exit the Validator")
         client.disconnect()
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)

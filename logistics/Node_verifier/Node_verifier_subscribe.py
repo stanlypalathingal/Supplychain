@@ -118,6 +118,9 @@ def on_message_print_1(client, userdata, message):
         if  verify(public_key_Node_Display,mess,signature) == True:
             print(mess)
         print("\n")
+    elif(message.topic=="logi_NVer_exit"):
+        client.disconnect()
+        print("exit from logi_Verifier")
 
 def on_message_print_2(client, userdata, message):     
     if(message.topic =="logi_validator_to_verifier_with_VO"):
@@ -139,10 +142,12 @@ def on_message_print_2(client, userdata, message):
             if on_chain_data_storage==on_chain_data and block_hash_storage == block_hash_validator:
                 print ("The details are correct in the blockchain.\nVerification complete")
         print("\n")
-
+    elif(message.topic=="logi_NVer_exit"):
+        client.disconnect()
+        print("exit from log_verifier")
 # Subscribe the data
-topic01 = ["logi_storage_to_verifier_VO","logi_storage_to_verifier_No_VO"]
-topic02 = ["logi_validator_to_verifier_with_VO"]
+topic01 = ["logi_storage_to_verifier_VO","logi_storage_to_verifier_No_VO","logi_NVer_exit"]
+topic02 = ["logi_validator_to_verifier_with_VO","logi_NVer_exit"]
 
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)

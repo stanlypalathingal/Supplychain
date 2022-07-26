@@ -145,8 +145,8 @@ def splitTheMessage(mess):
     return mess,mess1[1] # first variable is message and second variable is the
 
 
-topic01 = ["logi_dataNode_to_validator","exit"]
-topic02=  ["logi_verifier_to_validator_for_VO","exit"]
+topic01 = ["logi_dataNode_to_validator","logi_NV_exit"]
+topic02=  ["logi_verifier_to_validator_for_VO","logi_NV_exit"]
 
 def on_message_print_1(client, userdata, message):
     if(message.topic=="logi_dataNode_to_validator"):
@@ -166,7 +166,9 @@ def on_message_print_1(client, userdata, message):
             # sending data to DB
             data_to_DB(sending_message)
             print("\n")
-
+    elif(message.topic=="logi_NV_exit"):
+        client.disconnect()
+        print("exit from logi_Validator")
 def on_message_print_2(client, userdata, message):    
     if(message.topic=="logi_verifier_to_validator_for_VO"):
         mess,signature = splitTheMessage(message.payload)
@@ -179,9 +181,10 @@ def on_message_print_2(client, userdata, message):
             cipher_text1 = encrypt(Node_verifier_pub,sending_hash1)
             signature = sign(private_key,sending_hash1)
             publishResult(cipher_text1+ b'signature'+signature,"logi_validator_to_verifier_with_VO",host_verifier)
-
-    elif(message.topic=="exit"):
+    elif(message.topic=="logi_NV_exit"):
         client.disconnect()
+        print("exit from logi_Validator")
+
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)
 def subscribe_thread_2(topic,host2,PORT):
