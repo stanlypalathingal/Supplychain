@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 import sys
 from threading import Thread
 # *****************************************************************************************************************************************************
@@ -178,6 +179,7 @@ def on_message_print_3(client, userdata, message):
     
     elif(message.topic =="logi_validator_to_verifier_with_VO_for_pharma"):
         print("Received VO_b_from the logistics")
+        print("Send data to be verified at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
         mess,signature = splitTheMessage(message.payload)
         # print(mess)
         with open('VO_storage_logistics.json') as f:
