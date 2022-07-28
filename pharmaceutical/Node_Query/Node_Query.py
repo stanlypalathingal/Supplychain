@@ -118,6 +118,7 @@ while(looping):
     elif(option1=="n"):
         # looping==False
         publishResult("exit the subscribe","NQ_exit",host_local)
+        publishResult("exit the subscribe","NQ_exit",host_cloud_ads_1)
 
         publishResult("exit the subscribe","NV_exit",host_local)
         print("exit the subscribe Validator")
@@ -126,11 +127,7 @@ while(looping):
         print("exit the subscribe cloud ADS")
 
         publishResult("exit the subscribe","NVer_exit",host_local)
-        print("exit the subscribe verifier")
         publishResult("exit the subscribe","NVer_exit",host_cloud_ads_1)
-        print("exit the subscribe verifier")
         publishResult("exit the subscribe","NVer_exit",host_validator)
         print("exit the subscribe verifier")
-        sys.exit()
-        sys.exit()
-        
+        sys.exit()        

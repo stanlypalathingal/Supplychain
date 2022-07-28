@@ -2,10 +2,10 @@ import requests as r
 import pandas as pd
 import time
 import sys
-import os
+from datetime import datetime
 from csv import reader
-from datetime import date
-import datetime as day
+# from datetime import date
+# import datetime as day
 from subprocess import call
 from  threading import Thread
 import threading
@@ -102,6 +102,7 @@ def askForData():
     data_logistics = mess[0]+","+mess[7]
     cipher_text = encrypt(public_key_Node_Display,data_for_verification)
     signature = sign(private_key,data_for_verification)
+    print("Send data to be verified at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
     publishResult(cipher_text+b'signature'+signature,"pharma_verifier_to_storage_for_VO",host_cloud_ads_1)
     # prepareForPublish1(data_for_verification,"pharma_verifier_to_storage_for_VO",public_key_Node_Display,host_cloud_ads_1)
    
