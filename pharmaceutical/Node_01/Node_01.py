@@ -5,8 +5,6 @@ import json
 from csv import reader
 import paho.mqtt.publish as pb
 
-# HOST = sys.argv[1]  # for accepting the ip dynamically
-# Load the json file with walle addresses
 with open('../mqtt_ip.json') as f:
     ip=json.load(f)
 # print(config['ip_address'])
@@ -32,7 +30,6 @@ from Crypto.PublicKey import RSA
 from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
 from Crypto.Hash import SHA1
 from Crypto.Signature import pkcs1_15
-# from Crypto.Cipher import PKCS1_OAEP
 # Load the Keys
 with open('data/Node_01_pvt.pem', 'r') as f:
     private_key = RSA.importKey(f.read())
@@ -67,7 +64,6 @@ def sign(pvt,message):
 # *****************************************************************************************************************************************************
 # function to publish
 def publishResult(value,publish_topic,HOST):
-    # print(value)
     pb.single(publish_topic, value, 0, False, HOST, PORT)
 
 def prepareForPublish1(fileName,key,topic,delay,drop,HOST):
@@ -91,12 +87,11 @@ def prepareForPublishMessage(data,topic):
     publishResult(cipher_text_1,topic,host_local)
     print(topic)
 
-
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********
 # *****************************************************************************************************************************************************
 
-send_data = input("Send data to blockchain - yes/no ")
-if(send_data == "yes"):
+send_data = input("Send data to blockchain - y/n ")
+if(send_data == "y"):
     # prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
     prepareForPublish1("data/pharmaceutical.csv",Node_validator_pub,"pharma_IoTD01/encrypted",0.5,0,host_local)

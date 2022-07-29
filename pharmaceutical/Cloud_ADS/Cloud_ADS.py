@@ -1,4 +1,5 @@
 from threading import *
+import pandas as pd
 import json
 with open('../mqtt_ip.json') as f:
     ip=json.load(f)
@@ -10,7 +11,7 @@ host_cloud_ads_1 = ip["cloud_ads_1"]
 # ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
 
-print_result =input("print the result  yes/no   ")
+print_result =input("print the result  y/n   ")
 
 # *****************************************************************************************************************************************************
                                             # *********** MongoDB Related Start ***********
@@ -46,6 +47,7 @@ from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
 from Crypto.Hash import SHA1
 from Crypto.Signature import pkcs1_15
 import hashlib
+from cryptography.fernet import Fernet
 
 # Load the keys
 with open('data/Node_storage_pvt.pem', 'r') as f:
@@ -107,7 +109,25 @@ def splitTheMessage1(mess):
                                                 # *********** Cryptography Related End ***********
 # *****************************************************************************************************************************************************
 
+def clearFiles(file):
+	f = open(file, "w")
+	f.truncate()
+	f.close()
 
+def query_data_result(filename):
+    f=open(filename)
+    file=f.read()
+    byteFile= bytes(file,"utf-8")
+    symKey=Fernet.generate_key() # generate symmetric key
+    hex1=symKey.hex()
+    # print(symKey)
+    f=Fernet(symKey)
+    fileToSend = f.encrypt(byteFile)
+    cipher_text = encrypt(Node_query_pub,hex1)
+    signature = sign(private_key,hex1)
+    publishResult(cipher_text+b'signature'+signature,"CADS_to_NQ_symKey",host_veri_and_query)
+    publishResult(fileToSend,"CADS_to_NV_encFile",host_veri_and_query)
+    print("sent data to query")
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related Start ***********
 # *****************************************************************************************************************************************************
@@ -151,7 +171,7 @@ def on_message_print_2(client, userdata, message):
             # received_message = decrypt(private_key,message.payload)
             print("received data to be verified   :", mess)
             hash_value = hashing_details(mess)
-            if(print_result=="yes"):
+            if(print_result=="y"):
                 print(hash_value)
             mongo_query_prepare= {"hash": hash_value}
 
@@ -165,7 +185,7 @@ def on_message_print_2(client, userdata, message):
             mongo_query_execute=DisplayData.find(mongo_query_prepare)
             for x in mongo_query_execute:
                 # print(x)
-                if(print_result == "yes"):
+                if(print_result == "y"):
                     print("On-chain Data     :", x["on_chain_data"])
                     print("Transaction hash  :", x["Txn_hash"])  # return the same result as that of the result variable
                     print("block hash        :", x["block_hash"])
@@ -191,18 +211,18 @@ def on_message_print_2(client, userdata, message):
         if(verify(Node_query_pub,mess,signature)):
             print("Received Query request for ",mess)
             mongo_query_prepare_general={"pro_name":"medicine013"} # kept this value as default
-            for x in DisplayData.find(mongo_query_prepare_general):
-                general_result = x["uni_pro_id"]+","+x["pro_name"]+","+x["pro_mfg_date"]+","+x["pro_exp_date"]+","+x["plant"]+","+x["prod_country"]+","+x["weight"]+","+x["logi_id"]+","+x["deli_location"]+","+x["hash"]
-                if(print_result == "yes"):
-                    print(general_result)
-                cipher_text = encrypt(Node_query_pub,general_result)
-                signature = sign(private_key,general_result)
-                publishResult(cipher_text+b'signature'+signature,"pharma_CADS_to_NQ_GeneralData01",host_veri_and_query)
-                # print("send data")
-            cipher_text1 = encrypt(Node_query_pub,"done,,,,,,,,")
-            signature1 = sign(private_key,"done,,,,,,,,")
-            publishResult(cipher_text1+b'signature'+signature1,"pharma_CADS_to_NQ_GeneralData01",host_veri_and_query)
-            # publishResult("done","pharma_CADS_to_NQ/done",host_veri_and_query)
+
+            query_file= DisplayData.find(mongo_query_prepare_general)
+            df=pd.DataFrame(query_file)
+            df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
+            df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+
+            if(print_result == "y"):
+                print(df)
+
+            query_data_result("data/CADS_temp_data_to_NQ.csv")
+            clearFiles("data/CADS_temp_data_to_NQ.csv")
+
     # Get the range query of two datetime
     elif(message.topic=="pharma_NQ_to_CADS_Date_range_01"):
         mess,signature = splitTheMessage1(message.payload)
@@ -210,17 +230,19 @@ def on_message_print_2(client, userdata, message):
             dates = mess.split(",")
             starting_date,ending_date = dates[0],dates[1]
             print("Received Query request for data between ",starting_date, " and ", ending_date)
+
             mongo_query_range_date={"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
-            for x in DisplayData.find(mongo_query_range_date):
-                range_date = x["uni_pro_id"]+","+x["pro_name"]+","+x["pro_mfg_date"]+","+x["pro_exp_date"]+","+x["plant"]+","+x["prod_country"]+","+x["weight"]+","+x["logi_id"]+","+x["deli_location"]+","+x["hash"]
-                if(print_result == "yes"):
-                    print(range_date)
-                cipher_text = encrypt(Node_query_pub,range_date)
-                signature = sign(private_key,range_date)
-                publishResult(cipher_text+b'signature'+signature,"pharma_CADS_to_NQ_Range_date01",host_veri_and_query)
-            cipher_text2 = encrypt(Node_query_pub,"done,,,,,,,,")
-            signature2 = sign(private_key,"done,,,,,,,,")
-            publishResult(cipher_text2+b'signature'+signature2,"pharma_CADS_to_NQ_Range_date01",host_veri_and_query)
+            query_file= DisplayData.find(mongo_query_range_date)
+            df=pd.DataFrame(query_file)
+            df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
+            df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+
+            if(print_result == "y"):
+                print(df)
+
+            query_data_result("data/CADS_temp_data_to_NQ.csv")
+            clearFiles("data/CADS_temp_data_to_NQ.csv")
+
     # Get datetime range quey of a particular variable
     elif(message.topic=="pharma_NQ_to_CADS_Date_variable_01"):
         mess,signature = splitTheMessage1(message.payload)
@@ -229,16 +251,17 @@ def on_message_print_2(client, userdata, message):
             starting_date,ending_date,variable = dates[0],dates[1],dates[2]
             print("Received Query request for data between ",starting_date, " and ", ending_date, " of Medicine  ",variable)
             mongo_query_range_date={"pro_name":variable,"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
-            for x in DisplayData.find(mongo_query_range_date):
-                range_date = x["uni_pro_id"]+","+x["pro_name"]+","+x["pro_mfg_date"]+","+x["pro_exp_date"]+","+x["plant"]+","+x["prod_country"]+","+x["weight"]+","+x["logi_id"]+","+x["deli_location"]+","+x["hash"]
-                cipher_text = encrypt(Node_query_pub,range_date)
-                signature = sign(private_key,range_date)
-                publishResult(cipher_text+b'signature'+signature,"pharma_CADS_to_NQ_Range_variable_01",host_veri_and_query)
-                if(print_result == "yes"):
-                    print(range_date)
-            cipher_text2 = encrypt(Node_query_pub,"done,,,,,,,,")
-            signature2 = sign(private_key,"done,,,,,,,,")
-            publishResult(cipher_text2+b'signature'+signature2,"pharma_CADS_to_NQ_Range_variable_01",host_veri_and_query)
+
+            query_file= DisplayData.find(mongo_query_range_date)
+            df=pd.DataFrame(query_file)
+            df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
+            df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+
+            if(print_result == "y"):
+                print(df)
+
+            query_data_result("data/CADS_temp_data_to_NQ.csv")
+            clearFiles("data/CADS_temp_data_to_NQ.csv")
 
     elif(message.topic=="CADS_exit"):
         print("Exit the Cloud ADS")
@@ -258,12 +281,6 @@ subscribe1.start()
 subscribe2.start()
 subscribe1.join()
 subscribe2.join()
-
-# sub.callback(on_message_print, ["Validator_Display_01/encrypted","Validator_Display_02/encrypted","Validator_Display_02/encrypted",
-#                                 "NQ_to_CADS_GeneralData01",
-#                                 "NQ_to_CADS_Date_range_01",
-#                                 "NQ_to_CADS_Date_variable_01",
-#                                 "verifier_to_storage_for_VO"], hostname=HOST, port=PORT)
 
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********

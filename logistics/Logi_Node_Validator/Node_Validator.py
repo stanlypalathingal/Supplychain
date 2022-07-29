@@ -20,7 +20,7 @@ host_remote_query = ip["host_veri_and_query_2"]
 # ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
 
-print_result =input("print the result  yes/no   ")
+print_result =input("print the result  y/n   ")
 
 # *****************************************************************************************************************************************************
                                             # *********** MongoDB Related Start ***********
@@ -93,18 +93,6 @@ def sign(pvt,message):
     signer = pkcs1_15.new(pvt)
     signature = signer.sign(digest)
     return signature
-# def verify(pub,message,signature,topic,display_key):
-#     # print("verify")
-#     h = SHA1.new()
-#     h.update(message.encode())
-#     try:
-#         pkcs1_15.new(pub).verify(h, signature)
-#         # publishResult(str(dtm.datetime.now()),"verify_time")
-#         prepareForPublish1(hashing_details(message),topic,display_key)
-#         return True
-#     except (ValueError, TypeError):
-#         return False
-
 
 def verify_blockchain(pub,message,signature):
     # print("verify")
@@ -132,15 +120,8 @@ def hashing_details(mess):
 # *****************************************************************************************************************************************************
 # function to publish
 def publishResult(value,publish_topic,host):
-    # print(HOST)
-    # print(host)
     host=host
     pb.single(publish_topic, value, 0, False, host, PORT)
-
-#publish
-# def prepareForPublish1(detail,topic,key,host):
-#     cipher_text = encrypt(key,detail)
-#     publishResult(cipher_text,topic,host)
 
 # This function split the byte string of data and signature from data nodes.
 def splitTheMessage(mess):

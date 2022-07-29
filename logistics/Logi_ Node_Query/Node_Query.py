@@ -72,13 +72,6 @@ def sign(pvt,message):
 def publishResult(value,publish_topic,host):
     pb.single(publish_topic, value, 0, False, host, PORT)
 
-#publish and Subscribe
-# def prepareForPublish1(detail,topic,key):
-#     cipher_text = encrypt(key,detail)
-#     # print(detail)
-#     # print(topic)
-#     publishResult(cipher_text,topic)
-
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********
 # *****************************************************************************************************************************************************
@@ -114,7 +107,6 @@ while(looping):
         askForOptions()
         time.sleep(5)
     elif(option1=="n"):
-        # looping==False
         
         publishResult("exit","logi_NV_exit",host_local)  
         print("exit the subscribe of Validator")
@@ -135,6 +127,5 @@ while(looping):
         print("exit the subscribe of Query")
         publishResult("exit","logi_NQ_exit",host_remote_query)  
         print("exit the subscribe of Query")
-        sys.exit()
         sys.exit()
         

@@ -87,13 +87,6 @@ print_result = sys.argv[1]
 def publishResult(value,publish_topic,host):
     pb.single(publish_topic, value, 0, False, host, PORT)
 
-#publish and Subscribe
-# def prepareForPublish1(detail,topic,key,host):
-#     cipher_text = encrypt(key,detail)
-#     # print(detail)
-#     # print(topic)
-#     publishResult(cipher_text,topic,host)
-
 # global txn_data,block_hash,block_no
 def on_message_print_1(client, userdata, message):
     if(message.topic=="logi_storage_to_verifier_VO"):
@@ -102,19 +95,18 @@ def on_message_print_1(client, userdata, message):
         mess,signature = splitTheMessage(message.payload)
         if(verify(public_key_Node_Display,mess,signature)):
             on_chain_data,txn_data,block_no,block_hash = mess.split(",")
-            if(print_result=="yes"):
+            if(print_result=="y"):
                 print("Data added in Chain   :",on_chain_data)
                 print("Transaction hash  :",txn_data)
                 print("block hash        :",block_hash)
                 print("block Number :",block_no)
                 print("\n")
             VO={"On_chain_data":on_chain_data,"Transaction_hash":txn_data,"block_hash":block_hash,"block_no":block_no}
-            with open('VO_storage.json', 'w+') as fp:
+            with open('data/VO_storage.json', 'w+') as fp:
                 json.dump(VO, fp)
             cipher_text = encrypt(public_key_Node_Validator,txn_data)
             signature = sign(private_key,txn_data)
-            # print(df.columns.tolist())
-            # print(signature)
+
             publishResult(cipher_text+b'signature'+signature,"logi_verifier_to_validator_for_VO",host_validator)
     elif(message.topic =="logi_storage_to_verifier_No_VO"):
         mess,signature = splitTheMessage(message.payload)
@@ -130,7 +122,7 @@ def on_message_print_2(client, userdata, message):
         print("Received VO_b")
         mess,signature = splitTheMessage(message.payload)
         # print(mess)
-        with open('VO_storage.json') as f:
+        with open('data/VO_storage.json') as f:
             VO_storage=json.load(f)
         on_chain_data_storage =VO_storage["On_chain_data"]
         block_hash_storage =VO_storage["block_hash"]
@@ -138,7 +130,7 @@ def on_message_print_2(client, userdata, message):
 
         if(verify(public_key_Node_Validator,mess,signature)):
             on_chain_data,block_no_validator,block_hash_validator = mess.split(",")
-            if(print_result=="yes"):
+            if(print_result=="y"):
                 print("Data added in Chain   :",on_chain_data)
                 print("block hash        :",block_hash_validator)
                 print("block Number :", block_no_validator)

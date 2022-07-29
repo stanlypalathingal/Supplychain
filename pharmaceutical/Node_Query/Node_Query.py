@@ -9,7 +9,6 @@ from datetime import datetime
 import json
 with open('../mqtt_ip.json') as f:
     ip=json.load(f)
-# print(config['ip_address'])
 host_local=ip["local"]
 host_validator=ip["validator_1"]
 host_verifier = ip["host_veri_and_query_1"]
@@ -70,13 +69,6 @@ def sign(pvt,message):
 # function to 
 def publishResult(value,publish_topic,host):
     pb.single(publish_topic, value, 0, False, host, PORT)
-
-#publish and Subscribe
-# def prepareForPublish1(detail,topic,key):
-#     cipher_text = encrypt(key,detail)
-#     # print(detail)
-#     # print(topic)
-#     publishResult(cipher_text,topic)
 
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********

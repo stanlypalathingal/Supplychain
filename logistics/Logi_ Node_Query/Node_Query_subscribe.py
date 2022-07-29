@@ -87,9 +87,7 @@ def splitTheMessage(mess):
 def hash_verify(mess):
     mess=mess.split(",")
     result=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]
-    # print(mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4])
-    # print(mess[5])
-    # print(hashing_details(result))
+
     if(hashing_details(result) == mess[5]):     # mess[6] is the hash value from cloud_cds
         print(result)
     elif(hashing_details(result) != mess[5]):
@@ -101,13 +99,6 @@ def hash_verify(mess):
 # function to publish
 # def publishResult(value,publish_topic,host):
 #     pb.single(publish_topic, value, 0, False, host, PORT)
-
-
-# #publish and Subscribe
-# def prepareForPublish1(detail,topic,key):
-#     cipher_text = encrypt(key,detail)
-#     publishResult(cipher_text,topic)
-
 
 def on_message_print_1(client, userdata, message):
     if(message.topic=="logi_CADS_to_NQ_GeneralData01"):

@@ -44,7 +44,7 @@ def push_data(x,print_result):
 
     # Wait for a receipt
     tx_receipt = w3.eth.getTransactionReceipt(result)
-    if(print_result == "yes"):
+    if(print_result == "y"):
         print("data to added in-chain :         ",x)
         print("Data added in Chain   :",txn_dict["data"])
         print("Transaction hash  :", tx_receipt["transactionHash"].hex())  # return the same result as that of the result variable
@@ -67,7 +67,7 @@ def verification_object(txn_hash,print_result):
     # print(txn_hash)
     vo_data= w3.eth.getTransaction(txn_hash)
     # print(vo_data)
-    if(print_result == "yes"):
+    if(print_result == "y"):
         print("Data added in Chain   :",vo_data["input"])
         print("Transaction hash  :", vo_data["hash"].hex())  # return the same result as that of the result variable
         print("block hash        :", vo_data["blockHash"].hex())
