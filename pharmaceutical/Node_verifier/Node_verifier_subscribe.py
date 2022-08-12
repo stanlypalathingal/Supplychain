@@ -2,6 +2,15 @@ import json
 from datetime import datetime
 import sys
 from threading import Thread
+import time
+
+# benchinmarking data
+time_query_sent = time_from_CADS_1 = time_from_block_1= time_from_CADS_2= time_from_block_2 = time.time()
+benchmarking = []
+# df_benchmark = pd.DataFrame()
+
+# verificaiton global objects 
+on_chain_data_pharma_CADS = on_chain_data_pharma_blockcahin = block_hash_pharma_CADS = block_hash__pharma_blockcahin = on_chain_data_logi_CADS = on_chain_data_logi_blockchain = block_hash_Logi_CADS = block_hash_logi_blockchain = ""
 # *****************************************************************************************************************************************************
                                             # *********** Cryptography Related Start ***********
 # *****************************************************************************************************************************************************
@@ -90,23 +99,25 @@ def publishResult(value,publish_topic,host):
 
 # global txn_data,block_hash,block_no
 def on_message_print_1(client, userdata, message):
+    global time_from_CADS_1
     if(message.topic=="pharma_storage_to_verifier_VO"):
-        print("Received VO_s")
+        time_from_CADS_1=time.time()
+        print("Received VO_CADS_1 Pharmaceutical")
         # print(decrypt())
         mess,signature = splitTheMessage(message.payload)
         if(verify(public_key_Node_Display,mess,signature)):
-            on_chain_data,txn_data,block_no,block_hash = mess.split(",")
+            on_chain_data_pharma_CADS,txn_data_pharma_CADS,block_no_pharma_CADS,block_hash_pharma_CADS = mess.split(",")
             if(print_result=="y"):
-                print("Data added in Chain   :",on_chain_data)
-                print("Transaction hash  :",txn_data)
-                print("block hash        :",block_hash)
-                print("block Number :",block_no)
+                print("Data added in Chain   :",on_chain_data_pharma_CADS)
+                print("Transaction hash  :",txn_data_pharma_CADS)
+                print("block hash        :",block_hash_pharma_CADS)
+                print("block Number :",block_no_pharma_CADS)
                 print("\n")
-            VO={"On_chain_data":on_chain_data,"Transaction_hash":txn_data,"block_hash":block_hash,"block_no":block_no}
+            VO={"On_chain_data":on_chain_data_pharma_CADS,"Transaction_hash":txn_data_pharma_CADS,"block_hash":block_hash_pharma_CADS,"block_no":block_no_pharma_CADS}
             with open('data/VO_storage.json', 'w+') as fp:
                 json.dump(VO, fp)
-            cipher_text = encrypt(public_key_Node_Validator,txn_data)
-            signature = sign(private_key,txn_data)
+            cipher_text = encrypt(public_key_Node_Validator,txn_data_pharma_CADS)
+            signature = sign(private_key,txn_data_pharma_CADS)
             # print(df.columns.tolist())
             # print(signature)
             publishResult(cipher_text+b'signature'+signature,"pharma_verifier_to_validator_for_VO",host_validator)
@@ -120,25 +131,27 @@ def on_message_print_1(client, userdata, message):
         client.disconnect()
         sys.exit()
 
-def on_message_print_2(client, userdata, message):     
+def on_message_print_2(client, userdata, message):
+    global time_from_block_1, on_chain_data_pharma_blockcahin,block_hash__pharma_blockcahin,on_chain_data_pharma_CADS,block_hash_pharma_CADS
     if(message.topic =="pharma_validator_to_verifier_with_VO"):
-        print("Received VO_b")
+        time_from_block_1 = time.time()
+        print("Received VO_blockchain_1 Pharmaceutical")
         mess,signature = splitTheMessage(message.payload)
         # print(mess)
         with open('data/VO_storage.json') as f:
             VO_storage=json.load(f)
-        on_chain_data_storage =VO_storage["On_chain_data"]
-        block_hash_storage =VO_storage["block_hash"]
-        block_no_storage =VO_storage["block_no"]
+        on_chain_data_pharma_CADS =VO_storage["On_chain_data"]
+        block_hash_pharma_CADS =VO_storage["block_hash"]
+        block_no_pharma_CADS =VO_storage["block_no"]
 
         if(verify(public_key_Node_Validator,mess,signature)):
-            on_chain_data,block_no_validator,block_hash_validator = mess.split(",")
+            on_chain_data_pharma_blockcahin,block_no__pharma_blockcahin,block_hash__pharma_blockcahin = mess.split(",")
             if(print_result=="y"):
-                print("Data added in Chain   :",on_chain_data)
-                print("block hash        :",block_hash_validator)
-                print("block Number :", block_no_validator)
-            if on_chain_data_storage==on_chain_data and block_hash_storage == block_hash_validator:
-                print ("The details are correct in the blockchain.\nVerification complete")
+                print("Data added in Chain   :",on_chain_data_pharma_blockcahin)
+                print("block hash        :",block_hash__pharma_blockcahin)
+                print("block Number :", block_no__pharma_blockcahin)
+            # if on_chain_data_pharma_CADS==on_chain_data_pharma_blockcahin and block_hash_pharma_CADS == block_hash__pharma_blockcahin:
+            #     print ("The details are correct in the pharmaceutical blockchain.\n")
         print("\n")
     elif(message.topic=="NVer_exit"):
         print("Exit the Query")
@@ -146,9 +159,11 @@ def on_message_print_2(client, userdata, message):
         sys.exit()
 
 # For the verification data from the logistics
-def on_message_print_3(client, userdata, message):     
+def on_message_print_3(client, userdata, message):  
+    global time_from_CADS_2, time_from_block_2,time_query_sent
     if(message.topic=="logi_CADS_to_pharma_verifier_VO"):
-        print("Received VO_s from Logistics")
+        time_from_CADS_2 = time.time()
+        print("Received VO_CADS_1 from Logistics")
         # print(decrypt())
         mess,signature = splitTheMessage(message.payload)
         if(verify(public_logi_CADS,mess,signature)):
@@ -162,26 +177,37 @@ def on_message_print_3(client, userdata, message):
             VO_s_logi={"On_chain_data":on_chain_data,"Transaction_hash":txn_data,"block_hash":block_hash,"block_no":block_no}
             with open('data/VO_storage_logistics.json', 'w+') as fp:
                 json.dump(VO_s_logi, fp)
-               
+            
+            cipher_text = encrypt(public_logi_validator,txn_data)
+            signature = sign(private_key,txn_data)
+            # print(df.columns.tolist())
+            # print(signature)
+            publishResult(cipher_text+b'signature'+signature,"pharma_verifier_to_logi_validator_for_VO",host_local)
+
     elif(message.topic =="logi_validator_to_verifier_with_VO_for_pharma"):
-        print("Received VO_b_from the logistics")
-        print("Send data to be verified at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+        print("Received VO_blockchain_2_from Logistics")
+        time_from_block_2 = time.time()
         mess,signature = splitTheMessage(message.payload)
         # print(mess)
         with open('data/VO_storage_logistics.json') as f:
             VO_storage=json.load(f)
-        on_chain_data_storage =VO_storage["On_chain_data"]
-        block_hash_storage =VO_storage["block_hash"]
+        on_chain_data_logi_CADS =VO_storage["On_chain_data"]
+        block_hash_Logi_CADS =VO_storage["block_hash"]
         block_no_storage =VO_storage["block_no"]
 
         if(verify(public_logi_validator,mess,signature)):
-            on_chain_data,block_no_validator,block_hash_validator = mess.split(",")
+            on_chain_data_logi_blockchain,block_no__logi_blockchain,block_hash_logi_blockchain = mess.split(",")
             if(print_result=="y"):
-                print("Data added in Chain   :",on_chain_data)
-                print("block hash        :",block_hash_validator)
-                print("block Number :", block_no_validator)
-            if on_chain_data_storage==on_chain_data and block_hash_storage == block_hash_validator:
-                print ("The details are correct in the blockchain.\nVerification complete")
+                print("Data added in Chain   :",on_chain_data_logi_blockchain)
+                print("block hash        :",block_hash_logi_blockchain)
+                print("block Number :", block_no__logi_blockchain)
+            if on_chain_data_pharma_CADS==on_chain_data_pharma_blockcahin and block_hash_pharma_CADS == block_hash__pharma_blockcahin and on_chain_data_logi_CADS==on_chain_data_logi_blockchain and block_hash_Logi_CADS == block_hash_logi_blockchain:
+                print ("\n\nThe details are correct in both pharmaceutical and logistic blockchains.\nVerification complete")
+                # print("time for VO from CADS_1                           :",round(time_from_CADS_1 - time_query_sent,2))
+                # print("time for VO from blockchain_1 Pharmaceutical      :",round(time_from_block_1 - time_from_CADS_1,2))
+                # print("time for VO from CADS_2                           :",round(time_from_CADS_2 - time_query_sent,2))
+                # print("time for VO from blockchain_2 Logistics           :",round(time_from_block_2 - time_from_CADS_2,2))
+                print("total time required                               :",round(time_from_block_2 - time_query_sent,2))
         print("\n")
 
     elif(message.topic =="pharma_storage_to_verifier_No_VO"):
@@ -189,6 +215,8 @@ def on_message_print_3(client, userdata, message):
         if  verify(public_key_Node_Display,mess,signature) == True:
             print(mess)
         print("\n")
+    elif(message.topic=="NVer_query_sent"):
+        time_query_sent=float((message.payload).decode("utf-8"))
     elif(message.topic=="NVer_exit"):
         print("Exit the Query")
         client.disconnect()
@@ -197,7 +225,7 @@ def on_message_print_3(client, userdata, message):
 # Subscribe the data
 topic01 = ["pharma_storage_to_verifier_VO","pharma_storage_to_verifier_No_VO","NVer_exit"]
 topic02 = ["pharma_validator_to_verifier_with_VO","NVer_exit"]
-topic03 = ["logi_CADS_to_pharma_verifier_VO","logi_validator_to_verifier_with_VO_for_pharma","NVer_exit"]
+topic03 = ["logi_CADS_to_pharma_verifier_VO","logi_validator_to_verifier_with_VO_for_pharma","NVer_query_sent","NVer_exit"]
 
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)

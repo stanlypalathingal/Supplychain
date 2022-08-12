@@ -12,7 +12,7 @@ with open('oracle.json') as f:
     print("ABI loaded")
 
 # Load the json file with walle addresses
-with open('config.json') as f:
+with open('../config.json') as f:
     config=json.load(f)
 # print(config['ip_address'])
 

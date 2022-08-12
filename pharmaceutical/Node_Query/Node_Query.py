@@ -83,6 +83,7 @@ def askForOptions():
         cipher_text=encrypt(Cloud_ADS_pub,"some data")    
         signature = sign(private_key,"some data")
         publishResult(cipher_text+ b'signature'+signature,"pharma_NQ_to_CADS_GeneralData01",host_cloud_ads_1)
+        publishResult(str(time.time()),"NQ_query_sent",host_local)
         print("\nSend specific request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])      
     elif(option1==str(2)):
         date1 = input("Starting date (yyyy-mm-dd) :  ")
@@ -90,6 +91,7 @@ def askForOptions():
         cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2))    
         signature = sign(private_key,date1+","+date2)
         publishResult(cipher_text+ b'signature'+signature,"pharma_NQ_to_CADS_Date_range_01",host_cloud_ads_1)
+        publishResult(str(time.time()),"NQ_query_sent",host_local)
         print("\nSend range request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])          
         time.sleep(1)
     elif(option1==str(3)):
@@ -99,11 +101,12 @@ def askForOptions():
         cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2+","+variable))    
         signature = sign(private_key,(date1+","+date2+","+variable))
         publishResult(cipher_text+ b'signature'+signature,"pharma_NQ_to_CADS_Date_variable_01",host_cloud_ads_1) 
+        publishResult(str(time.time()),"NQ_query_sent",host_local)
         print("\nSend range and variable request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])         
         time.sleep(1)
 looping=True
 while(looping):
-    option1=input("Query - y/n :  ")
+    option1=input("\nQuery - y/n :  ")
     if(option1=="y"):
         askForOptions()
         time.sleep(5)

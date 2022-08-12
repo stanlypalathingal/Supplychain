@@ -1,3 +1,4 @@
+from email import header
 import warnings
 warnings.filterwarnings("ignore")
 
@@ -9,7 +10,7 @@ import paho.mqtt.subscribe as sub
 from threading import Thread
 import json
 import queue
-import sys
+import time
 with open('../mqtt_ip.json') as f:
     ip=json.load(f)
 # print(config['ip_address'])
@@ -25,6 +26,11 @@ df_logi_data = pd.DataFrame()
 df_query_data = pd.DataFrame()
 list_pharma_data=[]
 list_logi_data = []
+
+# benchinmarking data
+time_query_sent = time_from_CADS = time_logi_data = time_pharma_to_logi = time.time()
+benchmarking = []
+# df_benchmark = pd.DataFrame()
 # *****************************************************************************************************************************************************
                                             # *********** Cryptography Related Start ***********
 # *****************************************************************************************************************************************************
@@ -97,6 +103,7 @@ clearFiles("data/query_result_from_CADS.csv")
 
 # Encrypting files
 def query_data_result(filename):
+    global time_pharma_to_logi
     f=open(filename)
     file=f.read()
     byteFile= bytes(file,"utf-8")
@@ -110,6 +117,7 @@ def query_data_result(filename):
     publishResult(cipher_text+b'signature'+signature,"pharma_NQ_to_logi_CADS_symKey",host_local)
     # print("send key")
     publishResult(fileToSend,"pharma_NQ_to_logi_CADS_encFile",host_local)
+    time_pharma_to_logi= time.time()
     # print("sent file to query")
 
 def splitTheMessage(mess):
@@ -129,6 +137,8 @@ def hash_verify():
         content_data=file.readlines()
     with open("data/query_data_hash.csv") as file:
         content_hash=file.readlines()
+
+    # verifying hte hashes 
     for x in range(1,len(df_pharma_data)+1):
         if((hashing_details(content_data[x].rstrip("\n")))==content_hash[x].rstrip("\n")):
             None
@@ -141,7 +151,7 @@ def hash_verify():
     logi_data.to_csv("data/pharma_to_logi_temp_data.csv",mode="a+",index=False)
     
     query_data_result("data/pharma_to_logi_temp_data.csv")
-    
+    print("send data to logi at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
     logi_data=pd.DataFrame()
 
     clearFiles("data/pharma_to_logi_temp_data.csv")
@@ -151,7 +161,8 @@ def hash_verify():
    
 def hash_verify_logi():
     global df_pharma_data,df_logi_data
-
+    df_benchmark = pd.DataFrame()
+    benchmarking=[]
     df_hash=df_logi_data[['hash']]
     df_logi_data.drop("hash",axis=1,inplace=True)
     df_logi_data.to_csv("data/logi_query_data_from_logi_CADS.csv",mode="w+",index=False)
@@ -170,12 +181,25 @@ def hash_verify_logi():
 
     df=pd.merge(df_pharma_data,df_logi_data, on='uni_pro_id',how = 'inner')
     print(df)
+    time_after_join= time.time()
     print("Joined data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])   
+    
+    # print(time_from_CADS-time_query_sent)
+    # print(time_logi_data-time_pharma_to_logi)
+    # print(time_after_join-time_logi_data)
+    # print(time_logi_data-time_query_sent)
+    bench_dict = {"total_data": len(df),"time_query_CADS":round(time_from_CADS-time_query_sent,3),"time_to_logi_&_back":round(time_logi_data-time_pharma_to_logi,2),
+                    'time_to_join':round(time_after_join-time_logi_data,2),'total_time': round(time_logi_data-time_query_sent,2)}
+    print("total time  = ", time_logi_data-time_query_sent)
+    benchmarking.append(bench_dict)
+    df_benchmark = df_benchmark.append(benchmarking,ignore_index = False)
+    df_benchmark.to_csv("../benchmarking.csv",mode="a+",header=False,index=False)
+    
+    # clear files and data frames
+    
+    df=pd.DataFrame()
     df_logi_data=pd.DataFrame()
     df_pharma_data=pd.DataFrame()
-    df=pd.DataFrame()
-    # clearFiles()
-    
     clearFiles("data/logi_query_data_from_logi_CADS.csv")
     clearFiles("data/logi_query_data_from_logi_CADS_hash.csv.csv")
     clearFiles("data/query_data_hash.csv")
@@ -201,21 +225,24 @@ def on_message_print_1(client, userdata, message):
 
 # for the data from the logistic data
 def on_message_print_2(client, userdata, message):
+    global time_query_sent
     if(message.topic=="logi_to_pharma_NQ_symKey"):
         phrama_CADS_to_NQ_GeneralData01_queue.put((message.payload, message.topic))
     elif(message.topic=="logi_to_pharma_NQ_encFile"):
         phrama_CADS_to_NQ_GeneralData01_queue.put((message.payload, message.topic))
+    elif(message.topic=="NQ_query_sent"):
+        time_query_sent=float((message.payload).decode("utf-8"))
+        # print(time_query_sent)
             
     elif(message.topic=="NQ_exit"):
         print("exit the query")
-        
         process_status=False
-        print(process_status)
+        # print(process_status)
         client.disconnect()
         process_thread_1()
 
 topic01 = [ "pharma_CADS_to_NQ_GeneralData01","pharma_CADS_to_NQ_Range_date01","pharma_CADS_to_NQ_Range_variable_01","pharma_CADS_to_NQ/done","CADS_to_NQ_symKey","CADS_to_NV_encFile","NQ_exit"]
-topic02 = ["logi_CADS_to_pharma_query_1","logi_CADS_to_pharma_query/done","logi_to_pharma_NQ_symKey","logi_to_pharma_NQ_encFile","NQ_exit"]
+topic02 = ["logi_CADS_to_pharma_query_1","logi_CADS_to_pharma_query/done","logi_to_pharma_NQ_symKey","logi_to_pharma_NQ_encFile","NQ_query_sent","NQ_exit"]
 
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)
@@ -225,12 +252,13 @@ def subscribe_thread_2(topic,host2,PORT):
     sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
 
 def process_thread_1():
-    global process_status, df_pharma_data,df_logi_data
+    global process_status, df_pharma_data,df_logi_data,time_from_CADS,time_logi_data
     while process_status:
         message = phrama_CADS_to_NQ_GeneralData01_queue.get(block=True)
         topic = message[1]
         payload = message[0]
         if topic == "CADS_to_NV_encFile":
+            time_from_CADS= time.time()
             f=Fernet(sym_Key)
             mess= (f.decrypt(payload))
             mess=mess.decode()
@@ -240,7 +268,8 @@ def process_thread_1():
             df_pharma_data=pd.read_csv("data/query_result_from_CADS.csv",header=0)
             print(df_pharma_data)
             clearFiles("data/query_result_from_CADS.csv")
-            print("\nreceived data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+            
+            # print("\nreceived data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
             hash_verify()
         elif topic == "CADS_to_NQ_symKey":
             mess,signature = splitTheMessage(payload)
@@ -256,6 +285,7 @@ def process_thread_1():
             df_logi_data=pd.read_csv("data/logi_result_from_logi_CADS.csv",header=0)
             # print(df_query_data)
             clearFiles("data/logi_result_from_logi_CADS.csv")
+            time_logi_data = time.time()
             print("\nreceived data from logi_CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
             hash_verify_logi()
         elif topic == "logi_to_pharma_NQ_symKey":

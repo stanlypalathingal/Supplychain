@@ -100,9 +100,11 @@ def askForData():
     mess=data_for_verification.split(",")
     # result_1=mess[0]+","+mess[1]+","+mess[2]+","+mess[3]+","+mess[4]+","+mess[5]+","+mess[6]+","+mess[7]+","+mess[8]
     data_logistics = mess[0]+","+mess[7]
+
     cipher_text = encrypt(public_key_Node_Display,data_for_verification)
     signature = sign(private_key,data_for_verification)
     print("Send data to be verified at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    
     publishResult(cipher_text+b'signature'+signature,"pharma_verifier_to_storage_for_VO",host_cloud_ads_1)
     # prepareForPublish1(data_for_verification,"pharma_verifier_to_storage_for_VO",public_key_Node_Display,host_cloud_ads_1)
    
@@ -110,6 +112,7 @@ def askForData():
     cipher_text1 = encrypt(pub_logi_verifier,data_logistics)
     signature1 = sign(private_key,data_logistics)
     publishResult(cipher_text1+b'signature'+signature1,"pharma_to_logi_verifier_for_VO",host_cloud_ads_1)
+    publishResult(str(time.time()),"NVer_query_sent",host_local)
     print("\n")
 
 looping=True

@@ -132,13 +132,14 @@ def splitTheMessage(mess):
 
 topic01 = ["logi_dataNode_to_validator","logi_NV_exit"]
 topic02=  ["logi_verifier_to_validator_for_VO","logi_NV_exit"]
-topic03=  ["logi_verifier_to_validator_for_VO_to_pharma","logi_NV_exit"]
+topic03=  ["pharma_verifier_to_logi_validator_for_VO","logi_NV_exit"]
 
 def on_message_print_1(client, userdata, message):
     if(message.topic=="logi_dataNode_to_validator"):
         mess,signature = splitTheMessage(message.payload)
         # print(message)
-        print(mess)
+        if(print_result == "y"):
+            print(mess)
         if(verify_blockchain(Node01_pub,mess,signature)):
             on_chain_data,txn_data,block_no,block_hash = push_data(hashing_details(mess),print_result)
             sending_message = mess+","+hashing_details(mess)
@@ -159,7 +160,8 @@ def on_message_print_1(client, userdata, message):
 def on_message_print_2(client, userdata, message):    
     if(message.topic=="logi_verifier_to_validator_for_VO"):
         mess,signature = splitTheMessage(message.payload)
-        print(mess)
+        if(print_result == "y"):
+            print(mess)
         if(verify_blockchain(Node_verifier_pub,mess,signature)):
             print(mess)
             print("received request for VO")
@@ -173,13 +175,15 @@ def on_message_print_2(client, userdata, message):
         client.disconnect()
         print("exit from logi_Validator")
     
-# For the verificaiton inthe pharma
+# For the verificaiton in the pharma
 def on_message_print_3(client, userdata, message):    
-    if(message.topic=="logi_verifier_to_validator_for_VO_to_pharma"):
+    if(message.topic=="pharma_verifier_to_logi_validator_for_VO"):
         mess,signature = splitTheMessage(message.payload)
-        print(mess)
-        if(verify_blockchain(Node_storage_pub,mess,signature)):
+        if(print_result == "y"):
             print(mess)
+        if(verify_blockchain(Node_verifier_pub,mess,signature)):
+            if(print_result == "y"):
+                print(mess)
             print("received request for VO")
             on_chain_data,block_hash_validator,block_no_validator = verification_object(mess,print_result)
             sending_hash1 = on_chain_data+","+str(block_no_validator)+","+block_hash_validator
@@ -200,7 +204,7 @@ def subscribe_thread_3(topic,host3,PORT):
 
 subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_local,PORT,)) # Lister from the data nodes
 subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_verifier,PORT,)) # Lister from the verifiers
-subscribe3 = Thread(target=subscribe_thread_3,args=(topic03,host_cloud_ads_1,PORT,)) # Lister from the CADS_for pharma verification
+subscribe3 = Thread(target=subscribe_thread_3,args=(topic03,host_remote_query,PORT,)) # Lister from the CADS_for pharma verification
 
 subscribe1.start()
 subscribe2.start()

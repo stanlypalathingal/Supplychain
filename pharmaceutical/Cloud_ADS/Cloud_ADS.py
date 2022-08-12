@@ -29,8 +29,8 @@ def data_to_DB(message):
     hash_temp=hashes.split(",")
     mydict={'uni_pro_id':mess_temp[0],'pro_name':mess_temp[1],'pro_mfg_date':mess_temp[2],'pro_exp_date':mess_temp[3], 'plant':mess_temp[4],'prod_country':mess_temp[5],'weight':mess_temp[6],'logi_id':mess_temp[7],'deli_location':mess_temp[8],'hash':mess_temp[9],
             'on_chain_data':on_chain_data,'Txn_hash':hash_temp[0],'block_no':hash_temp[1],'block_hash':hash_temp[2]}
-
-    print(mess+","+on_chain_data+","+hashes)
+    if(print_result=="y"):
+        print(mess+","+on_chain_data+","+hashes)
     # Insert the data to DB
     DisplayData.insert_one(mydict)
 

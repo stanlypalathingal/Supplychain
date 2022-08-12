@@ -112,6 +112,8 @@ while(looping):
         print("exit the subscribe of Validator")
         publishResult("exit","logi_NV_exit",host_cloud_ads_1)  
         print("exit the subscribe of Validator")
+        publishResult("exit","logi_NV_exit",host_remote_query)  
+        print("exit the subscribe of Validator")
 
         publishResult("exit","logi_NVer_exit",host_local)  
         print("exit the subscribe of Verifier")

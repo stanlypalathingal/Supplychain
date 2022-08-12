@@ -152,7 +152,9 @@ def on_message_print_1(client, userdata, message):
     if(message.topic=="pharma_IoTD01/encrypted"):
         mess,signature = splitTheMessage(message.payload)
         # print(message)
-        print(mess)
+        if(print_result=="y"):
+            print(mess)
+            print("\n")
         if(verify_blockchain(Node01_pub,mess,signature)):
             on_chain_data,txn_data,block_no,block_hash = push_data(hashing_details(mess),print_result)
             sending_message = mess+","+hashing_details(mess)
@@ -162,10 +164,9 @@ def on_message_print_1(client, userdata, message):
             cipher_text3 = encrypt(Node_storage_pub,on_chain_data)
             # print(sending_message)
             publishResult(cipher_text1+b'message'+cipher_text2+b'message'+cipher_text3,"pharma_Validator_Display_01/encrypted",host_cloud_ads_1) # the message is used here as split key point used in the receiver
-            
             # sending data to DB
             data_to_DB(sending_message)
-            print("\n")
+            
     elif(message.topic=="NV_exit"):
         print("Exit the Validator")
         client.disconnect()
@@ -174,7 +175,8 @@ def on_message_print_2(client, userdata, message):
     if(message.topic=="pharma_verifier_to_validator_for_VO"):
         mess,signature = splitTheMessage(message.payload)
         if(verify_blockchain(Node_verifier_pub,mess,signature)):
-            print(mess)
+            if(print_result=="y"):
+                print(mess)
             print("received request for VO")
             on_chain_data,block_hash_validator,block_no_validator = verification_object(mess,print_result)
             sending_hash1 = on_chain_data+","+str(block_no_validator)+","+block_hash_validator

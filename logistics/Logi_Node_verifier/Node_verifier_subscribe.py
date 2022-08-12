@@ -144,7 +144,7 @@ def on_message_print_2(client, userdata, message):
 # For verification from pharma
 def on_message_print_3(client, userdata, message):     
     if(message.topic =="pharma_to_logi_verifier_for_VO"):
-        print("Received VO_b")
+        print("Received request for VO from Pharmaceutical")
         mess,signature = splitTheMessage(message.payload)
         if(verify(pub_remote_verifier,mess,signature)):
             print(mess)

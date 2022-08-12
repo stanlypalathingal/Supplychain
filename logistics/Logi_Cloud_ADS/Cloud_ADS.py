@@ -4,6 +4,7 @@ warnings.filterwarnings("ignore")
 from threading import *
 import pandas as pd
 import queue
+import time
 from datetime import datetime
 import json
 with open('../mqtt_ip.json') as f:
@@ -19,6 +20,8 @@ PORT = 1883
 
 print_result =input("print the result  y/n   ")
 
+# Benchmarking data
+time_data_from_pharma = time_logi_start = time_logi_end = time_file_encryption = time_data_send = time.time()
 # *****************************************************************************************************************************************************
                                             # *********** MongoDB Related Start ***********
 # *****************************************************************************************************************************************************
@@ -35,8 +38,8 @@ def data_to_DB(message):
     hash_temp=hashes.split(",")
     mydict={'logi_id':mess_temp[0],'uni_pro_id':mess_temp[1],'date_rec':mess_temp[2],'date_deli':mess_temp[3], 'deli_location':mess_temp[4],'hash':mess_temp[5],
             'on_chain_data':on_chain_data,'Txn_hash':hash_temp[0],'block_no':hash_temp[1],'block_hash':hash_temp[2]}
-
-    print(mess+","+on_chain_data+","+hashes)
+    if(print_result=="y"):
+        print(mess+","+on_chain_data+","+hashes)
     # Insert the data to DB
     DisplayData.insert_one(mydict)
 
@@ -129,7 +132,10 @@ def clearFiles(file):
 	f.close()
 
 def query_data_result(filename):
+    global time_data_send, time_file_encryption
     f=open(filename)
+    # print("encrypt File start ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    start=time.time()
     file=f.read()
     byteFile= bytes(file,"utf-8")
     symKey=Fernet.generate_key() # generate symmetric key
@@ -141,7 +147,12 @@ def query_data_result(filename):
     signature = sign(private_key,hex1)
     publishResult(cipher_text+b'signature'+signature,"logi_to_pharma_NQ_symKey",host_remote_query)
     publishResult(fileToSend,"logi_to_pharma_NQ_encFile",host_remote_query)
-    if(print_result=="yes"):
+    # print("encrypt File end ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    time_data_send =time.time()
+    end=time.time()
+    time_file_encryption = end-start
+    print("time for file encryption is   ", time_file_encryption)
+    if(print_result=="y"):
         print("sent data to query")
 
 # *****************************************************************************************************************************************************
@@ -160,7 +171,7 @@ topic02= ["logi_NQ_to_CADS_GeneralData01","logi_NQ_to_CADS_Date_range_01","logi_
             "logi_verifier_to_storage_for_VO",
             "logi_verifier_to_storage_for_VO_to_pharma",
             "logi_NV_to_CADS_Data_for_pharma_veri","logi_CADS_exit"] # for query data
-topic03 = ["pharma_query_to_logi_query_1","pharma_to_logi_done_1","pharma_NQ_to_logi_CADS_symKey","pharma_NQ_to_logi_CADS_encFile","logi_CADS_exit"]
+topic03 = ["pharma_query_to_logi_query_1","pharma_NQ_to_logi_CADS_symKey","pharma_NQ_to_logi_CADS_encFile","logi_CADS_exit"]
 
 # *****************************************************************************************************************************************************
                                             # *********** Receiving blockchain Related Data Start ***********
@@ -247,9 +258,9 @@ def on_message_print_2(client, userdata, message):
                 publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_pharma_verifier_VO",host_remote_query) # sending data to pharma
 
                 # send txn_data to validator for verification
-                cipher_text = encrypt(public_key_Node_Validator,x["Txn_hash"])
-                signature = sign(private_key,x["Txn_hash"])
-                publishResult(cipher_text+b'signature'+signature,"logi_verifier_to_validator_for_VO_to_pharma",host_validator)
+                # cipher_text = encrypt(public_key_Node_Validator,x["Txn_hash"])
+                # signature = sign(private_key,x["Txn_hash"])
+                # publishResult(cipher_text+b'signature'+signature,"logi_verifier_to_validator_for_VO_to_pharma",host_validator)
 
 # *****************************************************************************************************************************************************
                                             # *********** Verification Object Related End ***********
@@ -341,87 +352,117 @@ remote_query_data_queue = queue.Queue()
 
 
 def on_message_print_3(client, userdata, message):
-    global sym_Key
+    global sym_Key, time_data_from_pharma, time_data_send, time_file_encryption
     if(message.topic == "pharma_NQ_to_logi_CADS_symKey"):
-        print("received the key")
+        print("\nreceived the key")
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
             sym_Key= bytes.fromhex(mess)
-            print(sym_Key)
+            # print(sym_Key)
     elif(message.topic == "pharma_NQ_to_logi_CADS_encFile"):
         f=Fernet(sym_Key)
         mess= (f.decrypt(message.payload))
         mess=mess.decode()
+        time_data_from_pharma = time.time()
+        print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
         dataFromCADS=open("data/logi_data_from_pharma_NQ.csv","a+")
         dataFromCADS.write(mess)
         dataFromCADS.close()
         df_logi_query_data=pd.read_csv("data/logi_data_from_pharma_NQ.csv",header=0)
-        if(print_result == "yes"):
+        if(print_result == "y"):
             print(df_logi_query_data)
-        print("received data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
-
-
-        logi_list=[]
-        df_logi_data=pd.DataFrame()
+         
+        time_logi_start = time.time()
         print("logistics start at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
-        df_logi_query_data.to_csv("data/logi_data_from_pharma_NQ.csv",mode="w+",index=False)
-        with open("data/logi_data_from_pharma_NQ.csv") as file:
-            logi_content_data=file.readlines()
+        logi_data = df_logi_query_data[["uni_pro_id","logi_id"]]
 
-        for x in range(1,len(df_logi_query_data)+1):
-            logi_temp_data= (logi_content_data[x].rstrip("\n"))
+        a = (logi_data.logi_id.to_string(index=False).split('\n '))
+        b = (logi_data.uni_pro_id.to_string(index=False).split('\n '))
 
-            logi_temp_data=logi_temp_data.split(",")
+        mongo_query_prepare={ 'logi_id' : { '$in' : a} ,'uni_pro_id' : { '$in' :b}}
+        query_file= DisplayData.find(mongo_query_prepare)
+        logi_query_result =pd.DataFrame(query_file)
+        logi_query_result.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
 
-            mongo_query_prepare= {"uni_pro_id":logi_temp_data[0],"logi_id": logi_temp_data[1]}
-            for x in DisplayData.find(mongo_query_prepare):
-               
-                mydict={'logi_id':x["logi_id"],'uni_pro_id':x["uni_pro_id"],'date_rec':x["date_rec"],'date_deli':x["date_deli"], 'deli_location':x["deli_location"],'hash':x["hash"]}
-                logi_list.append(mydict)
-
-        df_logi_data=df_logi_data.append(logi_list,ignore_index=True)
-        
-        df_logi_data.to_csv("data/logi_CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+        if(print_result == "y"):
+            print((logi_query_result))
+        logi_query_result.to_csv("data/logi_CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+        time_logi_end = time.time()
         print("logistics end at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
-        if(print_result == "yes"):
-            print((df_logi_data))
+
+
+        # logi_list=[]
+        # df_logi_data=pd.DataFrame()
+        # print("logistics start at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
+        # df_logi_query_data.to_csv("data/logi_data_from_pharma_NQ.csv",mode="w+",index=False)
+        # with open("data/logi_data_from_pharma_NQ.csv") as file:
+        #     logi_content_data=file.readlines()
+
+        # for x in range(1,len(df_logi_query_data)+1):
+        #     logi_temp_data= (logi_content_data[x].rstrip("\n"))
+
+        #     logi_temp_data=logi_temp_data.split(",")
+
+        #     mongo_query_prepare= {"uni_pro_id":logi_temp_data[0],"logi_id": logi_temp_data[1]}
+        #     for x in DisplayData.find(mongo_query_prepare):
+               
+        #         mydict={'logi_id':x["logi_id"],'uni_pro_id':x["uni_pro_id"],'date_rec':x["date_rec"],'date_deli':x["date_deli"], 'deli_location':x["deli_location"],'hash':x["hash"]}
+        #         logi_list.append(mydict)
+
+        # df_logi_data=df_logi_data.append(logi_list,ignore_index=True)
+        
+        # df_logi_data.to_csv("data/logi_CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+        # print("logistics end at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+        # if(print_result == "y"):
+        #     print((df_logi_data))
        
-        logi_list.clear()
-        df_logi_data=pd.DataFrame()
-        df_logi_query_data = pd.DataFrame()
-
         query_data_result("data/logi_CADS_temp_data_to_NQ.csv")
+        time_data_send = time.time()
+        print("logistics data send at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+        
+        # bencmarking process
+        benchmarking = []
+        df_benchmark = pd.DataFrame()
+        bench_dcit ={"total_data":len(logi_query_result),"time_for_query_execution":round(time_logi_end-time_logi_start,2),"time_file_encryption":round(time_file_encryption,2),"total_time":round(time_data_send-time_data_from_pharma,2)}
+        benchmarking.append(bench_dcit)
+        df_benchmark = df_benchmark.append(benchmarking,ignore_index=False)
+        df_benchmark.to_csv("../benchmarking.csv", mode="a+",header=False,index = False)
 
+        print("total time   :",round(time_data_send-time_data_from_pharma,2))
+
+        logi_query_result=pd.DataFrame()
+        logi_data=pd.DataFrame()
+        df_logi_query_data = pd.DataFrame()
         clearFiles("data/logi_data_from_pharma_NQ.csv")
         clearFiles("data/logi_CADS_temp_data_to_NQ.csv")
 
-    elif(message.topic=="pharma_query_to_logi_query_1"):
-        print("received")
-        # remote_query_data_queue.put(message.payload)
-        mess,signature = splitTheMessage1(message.payload)
-        if verify(Node_query_pub,mess,signature):
+    # elif(message.topic=="pharma_query_to_logi_query_1"):
+    #     print("received")
+    #     # remote_query_data_queue.put(message.payload)
+    #     mess,signature = splitTheMessage1(message.payload)
+    #     if verify(Node_query_pub,mess,signature):
 
-            data_from_pharma = mess.split(",")
-            # print(data_from_pharma)
-            if(data_from_pharma[0]!="done"):
-                pro_id,logi_id = data_from_pharma[0],data_from_pharma[1]
-                if(print_result == "yes"):
-                    print("Received Query request for ",pro_id, " and logistics id",logi_id)
-                mongo_query_range_date={"uni_pro_id":pro_id,"logi_id":logi_id}
-                for x in DisplayData.find(mongo_query_range_date):
-                    logistic_data = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
-                    cipher_text = encrypt(Node_query_pub,logistic_data)
-                    signature = sign(private_key,logistic_data)
-                    if(print_result == "yes"):
-                        print(logistic_data)
-                    publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_pharma_query_1",host_remote_query)
-            elif(data_from_pharma[0]=="done"):
-                print("\n\ncompleted and send the data")
-                cipher_text1 = encrypt(Node_query_pub,"done,,,,")
-                signature1 = sign(private_key,"done,,,,")
-                if(print_result == "yes"):
-                    print("Completed the subscription from Pharma")
-                publishResult(cipher_text1+b'signature'+signature1,"logi_CADS_to_pharma_query_1",host_remote_query)          
+    #         data_from_pharma = mess.split(",")
+    #         # print(data_from_pharma)
+    #         if(data_from_pharma[0]!="done"):
+    #             pro_id,logi_id = data_from_pharma[0],data_from_pharma[1]
+    #             if(print_result == "yes"):
+    #                 print("Received Query request for ",pro_id, " and logistics id",logi_id)
+    #             mongo_query_range_date={"uni_pro_id":pro_id,"logi_id":logi_id}
+    #             for x in DisplayData.find(mongo_query_range_date):
+    #                 logistic_data = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
+    #                 cipher_text = encrypt(Node_query_pub,logistic_data)
+    #                 signature = sign(private_key,logistic_data)
+    #                 if(print_result == "yes"):
+    #                     print(logistic_data)
+    #                 publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_pharma_query_1",host_remote_query)
+    #         elif(data_from_pharma[0]=="done"):
+    #             print("\n\ncompleted and send the data")
+    #             cipher_text1 = encrypt(Node_query_pub,"done,,,,")
+    #             signature1 = sign(private_key,"done,,,,")
+    #             if(print_result == "yes"):
+    #                 print("Completed the subscription from Pharma")
+    #             publishResult(cipher_text1+b'signature'+signature1,"logi_CADS_to_pharma_query_1",host_remote_query)          
             
     elif(message.topic=="logi_CADS_exit"):
         client.disconnect()

@@ -96,7 +96,7 @@ def prepareForPublishMessage(data,topic):
                                             # *********** MQTT Related End ***********
 # *****************************************************************************************************************************************************
 
-send_data = input("Send data to blockchain - yes/no ")
-if(send_data == "yes"):
+send_data = input("Send data to blockchain - y/n ")
+if(send_data == "y"):
     # prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
-    prepareForPublish1("data/logistics.csv",Node_validator_pub,"logi_dataNode_to_validator",0.5,0,host_local)
+    prepareForPublish1("data/logistics.csv",Node_validator_pub,"logi_dataNode_to_validator",0.25,0,host_local)  # the parameters are file,keytopic,delay,toavoid colum name and ip
