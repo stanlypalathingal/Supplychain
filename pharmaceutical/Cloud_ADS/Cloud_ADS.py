@@ -141,7 +141,8 @@ def publishResult(value,publish_topic,host):
 
 topic01=["pharma_Validator_Display_01/encrypted","CADS_exit"] # for the validator data
 topic02= ["pharma_NQ_to_CADS_GeneralData01","pharma_NQ_to_CADS_Date_range_01","pharma_NQ_to_CADS_Date_variable_01",
-            "pharma_verifier_to_storage_for_VO","CADS_exit"] # for query data
+            "pharma_verifier_to_storage_for_VO",
+            "pharma_NQ_to_CADS_benchmark_1","CADS_exit"] # for query data
 
 # *****************************************************************************************************************************************************
                                             # *********** Receiving blockchain Related Data Start ***********
@@ -263,6 +264,26 @@ def on_message_print_2(client, userdata, message):
             query_data_result("data/CADS_temp_data_to_NQ.csv")
             clearFiles("data/CADS_temp_data_to_NQ.csv")
 
+    # For the benchmarking purposes
+    elif(message.topic=="pharma_NQ_to_CADS_benchmark_1"):
+        mess,signature = splitTheMessage1(message.payload)
+        if(verify(Node_query_pub,mess,signature)):
+            # print(mess)
+            no_of_records = int(mess)
+            # print(type(no_of_records))
+            print("benchmarking for ",no_of_records," records")
+            # mongo_query_range_date={"pro_name":variable,"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
+            query_file = DisplayData.find({}).limit(no_of_records)
+            # query_file= DisplayData.find(mongo_query)
+            df=pd.DataFrame(query_file)
+            df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
+            df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+
+            if(print_result == "y"):
+                print(df)
+
+            query_data_result("data/CADS_temp_data_to_NQ.csv")
+            clearFiles("data/CADS_temp_data_to_NQ.csv")
     elif(message.topic=="CADS_exit"):
         print("Exit the Cloud ADS")
         client.disconnect()

@@ -78,6 +78,7 @@ def askForOptions():
     print("1. General data")
     print("2. Get date range data ")
     print("3. Get date range query of specific variables ")
+    print("4. Benchmarking ")
     option1 = input("Enter the option  ")
     if(option1==str(1)):
         cipher_text=encrypt(Cloud_ADS_pub,"some data")    
@@ -93,7 +94,7 @@ def askForOptions():
         publishResult(cipher_text+ b'signature'+signature,"pharma_NQ_to_CADS_Date_range_01",host_cloud_ads_1)
         publishResult(str(time.time()),"NQ_query_sent",host_local)
         print("\nSend range request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])          
-        time.sleep(1)
+        # time.sleep(1)
     elif(option1==str(3)):
         date1 = input("Starting date (yyyy-mm-dd) :  ")
         date2 = input("Ending date (yyyy-mm-dd)   :  ")
@@ -103,7 +104,15 @@ def askForOptions():
         publishResult(cipher_text+ b'signature'+signature,"pharma_NQ_to_CADS_Date_variable_01",host_cloud_ads_1) 
         publishResult(str(time.time()),"NQ_query_sent",host_local)
         print("\nSend range and variable request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])         
-        time.sleep(1)
+        # time.sleep(1)
+    elif(option1==str(4)):
+        no_or_records = input("Number of records    : ")
+        cipher_text=encrypt(Cloud_ADS_pub,no_or_records)    
+        signature = sign(private_key,no_or_records)
+        publishResult(cipher_text+ b'signature'+signature,"pharma_NQ_to_CADS_benchmark_1",host_cloud_ads_1) 
+        publishResult(str(time.time()),"NQ_query_sent",host_local)
+        print("\nSend range and variable request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])         
+        # time.sleep(1)
 looping=True
 while(looping):
     option1=input("\nQuery - y/n :  ")
@@ -125,4 +134,5 @@ while(looping):
         publishResult("exit the subscribe","NVer_exit",host_cloud_ads_1)
         publishResult("exit the subscribe","NVer_exit",host_validator)
         print("exit the subscribe verifier")
+        looping==False
         sys.exit()        

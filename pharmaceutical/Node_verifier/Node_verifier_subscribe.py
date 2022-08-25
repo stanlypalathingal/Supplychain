@@ -202,7 +202,7 @@ def on_message_print_3(client, userdata, message):
                 print("block hash        :",block_hash_logi_blockchain)
                 print("block Number :", block_no__logi_blockchain)
             if on_chain_data_pharma_CADS==on_chain_data_pharma_blockcahin and block_hash_pharma_CADS == block_hash__pharma_blockcahin and on_chain_data_logi_CADS==on_chain_data_logi_blockchain and block_hash_Logi_CADS == block_hash_logi_blockchain:
-                print ("\n\nThe details are correct in both pharmaceutical and logistic blockchains.\nVerification complete")
+                # print ("\n\nThe details are correct in both pharmaceutical and logistic blockchains.\nVerification complete")
                 # print("time for VO from CADS_1                           :",round(time_from_CADS_1 - time_query_sent,2))
                 # print("time for VO from blockchain_1 Pharmaceutical      :",round(time_from_block_1 - time_from_CADS_1,2))
                 # print("time for VO from CADS_2                           :",round(time_from_CADS_2 - time_query_sent,2))

@@ -179,8 +179,8 @@ def on_message_print_2(client, userdata, message):
 def on_message_print_3(client, userdata, message):    
     if(message.topic=="pharma_verifier_to_logi_validator_for_VO"):
         mess,signature = splitTheMessage(message.payload)
-        if(print_result == "y"):
-            print(mess)
+        # if(print_result == "y"):
+        #     print(mess)
         if(verify_blockchain(Node_verifier_pub,mess,signature)):
             if(print_result == "y"):
                 print(mess)

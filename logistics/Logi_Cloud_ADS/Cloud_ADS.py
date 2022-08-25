@@ -365,6 +365,7 @@ def on_message_print_3(client, userdata, message):
         mess=mess.decode()
         time_data_from_pharma = time.time()
         print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+        
         dataFromCADS=open("data/logi_data_from_pharma_NQ.csv","a+")
         dataFromCADS.write(mess)
         dataFromCADS.close()
@@ -375,7 +376,6 @@ def on_message_print_3(client, userdata, message):
         time_logi_start = time.time()
         print("logistics start at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
         logi_data = df_logi_query_data[["uni_pro_id","logi_id"]]
-
         a = (logi_data.logi_id.to_string(index=False).split('\n '))
         b = (logi_data.uni_pro_id.to_string(index=False).split('\n '))
 
