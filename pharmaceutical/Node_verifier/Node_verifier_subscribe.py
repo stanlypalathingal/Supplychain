@@ -3,14 +3,15 @@ from datetime import datetime
 import sys
 from threading import Thread
 import time
-
+import csv
+import pandas as pd
 # benchinmarking data
 time_query_sent = time_from_CADS_1 = time_from_block_1= time_from_CADS_2= time_from_block_2 = time.time()
 benchmarking = []
 # df_benchmark = pd.DataFrame()
 
 # verificaiton global objects 
-on_chain_data_pharma_CADS = on_chain_data_pharma_blockcahin = block_hash_pharma_CADS = block_hash__pharma_blockcahin = on_chain_data_logi_CADS = on_chain_data_logi_blockchain = block_hash_Logi_CADS = block_hash_logi_blockchain = ""
+on_chain_data_pharma_CADS = on_chain_data_pharma_blockcahin = block_hash_pharma_CADS = block_hash__pharma_blockcahin = on_chain_data_logi_CADS = on_chain_data_logi_blockchain = block_hash_Logi_CADS = block_hash_logi_blockchain = benchmarking_Nver = ""
 # *****************************************************************************************************************************************************
                                             # *********** Cryptography Related Start ***********
 # *****************************************************************************************************************************************************
@@ -20,6 +21,13 @@ from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
 import hashlib
 from Crypto.Hash import SHA1
 from Crypto.Signature import pkcs1_15
+from cryptography.fernet import Fernet
+
+sym_Key=""
+sym_Key_logi_cads=""
+sym_Key_logi_block=""
+
+benchmarking_Nver
 
 # Load the Keys
 with open('data/Node_verifier_pvt.pem', 'r') as f:
@@ -29,11 +37,13 @@ with open('data/Node_verifier_pub.pem', 'r') as f:
 with open('data/Node_Validator_pub.pem', 'r') as f:
     public_key_Node_Validator = RSA.importKey(f.read())
 with open('data/Node_Display_pub.pem', 'r') as f:
-    public_key_Node_Display = RSA.importKey(f.read())
+    Cloud_ADS_pub = RSA.importKey(f.read())
 with open('data/Node_Display_pub.pem', 'r') as f:
     public_logi_CADS = RSA.importKey(f.read())
 with open('data/Node_Validator_pub.pem', 'r') as f:
     public_logi_validator = RSA.importKey(f.read())
+with open('data/Node_verifier_pub.pem', 'r') as f:
+    logi_verifier_pub = RSA.importKey(f.read())
 #Encryption adn Decryption
 def encrypt(key,data):
     cipher = Cipher_PKCS1_v1_5.new(key)
@@ -69,6 +79,29 @@ def splitTheMessage(mess):
     # print(mess)
     return mess,mess1[1] # first variable is message and second variable is the
 
+def query_data_result(filename,pubKey,topic1,topic2,destinationIp):
+    # global time_data_send, time_file_encryption
+    f=open(filename)
+    # print("encrypt File start ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    # start=time.time()
+    file=f.read()
+    byteFile= bytes(file,"utf-8")
+    symKey=Fernet.generate_key() # generate symmetric key
+    hex1=symKey.hex()
+    # print(symKey)
+    f=Fernet(symKey)
+    fileToSend = f.encrypt(byteFile)
+    cipher_text = encrypt(pubKey,hex1)
+    signature = sign(private_key,hex1)
+    publishResult(cipher_text+b'signature'+signature,topic1,destinationIp)
+    publishResult(fileToSend,topic2,destinationIp)
+    # print("encrypt File end ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    # time_data_send =time.time()
+    # end=time.time()
+    # time_file_encryption = end-start
+    # print("time for file encryption is   ", time_file_encryption)
+    if(print_result=="y"):
+        print("sent data to query")
 # *****************************************************************************************************************************************************
                                                 # *********** Cryptography Related End ***********
 # *****************************************************************************************************************************************************
@@ -99,13 +132,13 @@ def publishResult(value,publish_topic,host):
 
 # global txn_data,block_hash,block_no
 def on_message_print_1(client, userdata, message):
-    global time_from_CADS_1
+    global time_from_CADS_1,sym_Key
     if(message.topic=="pharma_storage_to_verifier_VO"):
         time_from_CADS_1=time.time()
         print("Received VO_CADS_1 Pharmaceutical")
         # print(decrypt())
         mess,signature = splitTheMessage(message.payload)
-        if(verify(public_key_Node_Display,mess,signature)):
+        if(verify(Cloud_ADS_pub,mess,signature)):
             on_chain_data_pharma_CADS,txn_data_pharma_CADS,block_no_pharma_CADS,block_hash_pharma_CADS = mess.split(",")
             if(print_result=="y"):
                 print("Data added in Chain   :",on_chain_data_pharma_CADS)
@@ -121,9 +154,46 @@ def on_message_print_1(client, userdata, message):
             # print(df.columns.tolist())
             # print(signature)
             publishResult(cipher_text+b'signature'+signature,"pharma_verifier_to_validator_for_VO",host_validator)
+    
+    # multiple record verification data from pharma CADS
+    elif(message.topic =="pharma_cads_multi_veri_sym_key"):
+        mess,signature = splitTheMessage(message.payload)
+        # print(mess)
+        if(verify(Cloud_ADS_pub,mess,signature)):
+            # print(mess)
+            sym_Key= bytes.fromhex(mess)
+
+    elif(message.topic =="pharma_cads_multi_veri_file"):
+        time_from_CADS_1=time.time()
+        # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
+        f=Fernet(sym_Key)
+        # print("\npharma_cads decryption started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+        mess= (f.decrypt(message.payload))
+        mess=mess.decode()
+        # print("\npharma_cads decryption ended at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+        # time_data_from_pharma = time.time()
+        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+            
+        dataFromCADS=open("data/vo_cads_pharma.csv","w+")
+        dataFromCADS.write(mess)
+        dataFromCADS.close()
+        df=pd.read_csv("data/vo_cads_pharma.csv")
+        # print("vo from cads")
+        if(print_result =="y"):
+            print(df.head(5))
+        with open("data/vo_cads_pharma.csv") as file:
+            a=file.readlines()
+        b=[[(x.split(",")[1])] for x in a]
+        # print(b)
+        with open("data/vo_txn_hash.csv","w") as f:
+            write=csv.writer(f)
+            write.writerows(b)
+    
+        query_data_result("data/vo_txn_hash.csv",public_key_Node_Validator,"pharma_veri_multi_txn_hash_sym_key","pharma_veri_multi_txn_hash_file",host_validator)
+    
     elif(message.topic =="pharma_storage_to_verifier_No_VO"):
         mess,signature = splitTheMessage(message.payload)
-        if  verify(public_key_Node_Display,mess,signature) == True:
+        if  verify(Cloud_ADS_pub,mess,signature) == True:
             print(mess)
         print("\n")
     elif(message.topic=="NVer_exit"):
@@ -132,7 +202,7 @@ def on_message_print_1(client, userdata, message):
         sys.exit()
 
 def on_message_print_2(client, userdata, message):
-    global time_from_block_1, on_chain_data_pharma_blockcahin,block_hash__pharma_blockcahin,on_chain_data_pharma_CADS,block_hash_pharma_CADS
+    global time_from_block_1, on_chain_data_pharma_blockcahin,block_hash__pharma_blockcahin,on_chain_data_pharma_CADS,block_hash_pharma_CADS,sym_Key 
     if(message.topic =="pharma_validator_to_verifier_with_VO"):
         time_from_block_1 = time.time()
         print("Received VO_blockchain_1 Pharmaceutical")
@@ -153,6 +223,30 @@ def on_message_print_2(client, userdata, message):
             # if on_chain_data_pharma_CADS==on_chain_data_pharma_blockcahin and block_hash_pharma_CADS == block_hash__pharma_blockcahin:
             #     print ("The details are correct in the pharmaceutical blockchain.\n")
         print("\n")
+    
+     # multiple record verification data from pharma validator
+    elif(message.topic =="p_vali_to_veri_multi_sym_key"):
+        mess,signature = splitTheMessage(message.payload)
+        # print(mess)
+        if(verify(public_key_Node_Validator,mess,signature)):
+            # print(mess)
+            sym_Key= bytes.fromhex(mess)
+
+    elif(message.topic =="p_vali_to_veri_multi_file"):
+        # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
+        time_from_block_1 = time.time()
+        f=Fernet(sym_Key)
+        # print("\npharma_block decryption started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+        mess= (f.decrypt(message.payload))
+        mess=mess.decode()
+        # print("\npharma_block decryption ended at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+        # time_data_from_pharma = time.time()
+        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+            
+        dataFromCADS=open("data/vo_block_pharma.csv","w+")
+        dataFromCADS.write(mess)
+        dataFromCADS.close()
+
     elif(message.topic=="NVer_exit"):
         print("Exit the Query")
         client.disconnect() 
@@ -160,7 +254,7 @@ def on_message_print_2(client, userdata, message):
 
 # For the verification data from the logistics
 def on_message_print_3(client, userdata, message):  
-    global time_from_CADS_2, time_from_block_2,time_query_sent
+    global time_from_CADS_1,time_from_CADS_2, time_from_block_2,time_query_sent,sym_Key,sym_Key_logi_cads,sym_Key_logi_block,benchmarking_Nver
     if(message.topic=="logi_CADS_to_pharma_verifier_VO"):
         time_from_CADS_2 = time.time()
         print("Received VO_CADS_1 from Logistics")
@@ -210,22 +304,106 @@ def on_message_print_3(client, userdata, message):
                 print("total time required                               :",round(time_from_block_2 - time_query_sent,2))
         print("\n")
 
+    # multiple record verification vo_cads_logi
+    elif(message.topic =="logi_multi_voCADS_to_pharma_sym_key"):
+        mess,signature = splitTheMessage(message.payload)
+        # print(mess)
+        if(verify(logi_verifier_pub,mess,signature)):
+            # print(mess)
+            sym_Key_logi_cads= bytes.fromhex(mess)
+
+    elif(message.topic =="logi_multi_voCADS_to_pharma_file"):
+        time_from_CADS_2 = time.time()
+        # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
+        f=Fernet(sym_Key_logi_cads)
+        # print("\nlogi cads decryption started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+        mess= (f.decrypt(message.payload))
+        mess=mess.decode()
+        # print("\nlogi cads decryption ended at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+
+        # time_data_from_pharma = time.time()
+        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+            
+        dataFromCADS=open("data/vo_cads_logi.csv","w+")
+        dataFromCADS.write(mess)
+        dataFromCADS.close()
+
+     # multiple record verification vo_blockchain_logi
+    elif(message.topic =="logi_multi_voBlock_to_pharma_sym_key"):
+        mess,signature = splitTheMessage(message.payload)
+        # print(mess)
+        if(verify(logi_verifier_pub,mess,signature)):
+            # print(mess)
+            sym_Key_logi_block= bytes.fromhex(mess)
+
+    elif(message.topic =="logi_multi_voBlock_to_pharma_file"):
+        time_from_block_2 = time.time()
+        # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
+        f=Fernet(sym_Key_logi_block)
+        # print("\nlogi block decryption started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+        mess= (f.decrypt(message.payload))
+        mess=mess.decode()
+        # print("\nlogi block decryption started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+        # time_data_from_pharma = time.time()
+        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+            
+        dataFromCADS=open("data/vo_blockchain_logi.csv","w+")
+        dataFromCADS.write(mess)
+        dataFromCADS.close()
+
+
+        # multiple verificaiton part
+        df_vo_cads_pharma = pd.read_csv("data/vo_cads_pharma.csv",header =0) 
+        df_vo_block_pharma = pd.read_csv("data/vo_block_pharma.csv",header =0) 
+        df_vo_cads_logi = pd.read_csv("data/vo_cads_logi.csv",header =0)
+        df_vo_block_logi = pd.read_csv("data/vo_blockchain_logi.csv",header =0)
+
+        for x in range (0,len(df_vo_block_logi)):
+            if(df_vo_cads_pharma['on_chain_data'].iloc[x+1] ==df_vo_block_pharma['on_chain_data'].iloc[x+1] and df_vo_cads_logi['block_hash'].iloc[x] ==df_vo_block_logi['block_hash_validator'].iloc[x]): 
+                None
+                # print("verified")
+            else:
+                print("not verified")
+        print("verification process is complete")
+        # print(len(df_vo_cads_pharma))
+        # print(len(df_vo_block_pharma))
+        # print(len(df_vo_cads_logi))
+        # print(len(df_vo_block_logi))
+        benchmarking_Nver = benchmarking_Nver.split(",")
+        start_process, file_pre, enc_file1,enc_file2 = float(benchmarking_Nver[0]), float(benchmarking_Nver[1]), float(benchmarking_Nver[2]), float(benchmarking_Nver[3])  
+
+        # print ("\n\nThe details are correct in both pharmaceutical and logistic blockchains.\nVerification complete")
+        print("time file preparation time                        :",round(file_pre - start_process,2))
+        print("encrypt first file                                :",round(enc_file1 - file_pre,2))
+        print("encrypt second file                               :",round(enc_file2 - enc_file1,2))
+        print("time for VO from CADS_1                           :",round(time_from_CADS_1 - enc_file1,2))
+        print("time for VO from blockchain_1 Pharmaceutical      :",round(time_from_block_1 - time_from_CADS_1,2))
+        print("time for VO from CADS_2                           :",round(time_from_CADS_2 - enc_file2,2))
+        # print("time for VO from blockchain_2 Logistics           :",round(time_from_block_2 - time_from_CADS_2,2))
+        print("total time required                               :",round(time_from_block_2 - start_process,2))
+        print("\nprocess completed ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+
     elif(message.topic =="pharma_storage_to_verifier_No_VO"):
         mess,signature = splitTheMessage(message.payload)
-        if  verify(public_key_Node_Display,mess,signature) == True:
+        if  verify(Cloud_ADS_pub,mess,signature) == True:
             print(mess)
         print("\n")
     elif(message.topic=="NVer_query_sent"):
         time_query_sent=float((message.payload).decode("utf-8"))
+    elif(message.topic=="NVer_query_sent_multi"):
+        benchmarking_Nver=((message.payload).decode("utf-8"))
+        # print(benchmarking_Nver)
     elif(message.topic=="NVer_exit"):
         print("Exit the Query")
         client.disconnect()
         sys.exit()
 
 # Subscribe the data
-topic01 = ["pharma_storage_to_verifier_VO","pharma_storage_to_verifier_No_VO","NVer_exit"]
-topic02 = ["pharma_validator_to_verifier_with_VO","NVer_exit"]
-topic03 = ["logi_CADS_to_pharma_verifier_VO","logi_validator_to_verifier_with_VO_for_pharma","NVer_query_sent","NVer_exit"]
+topic01 = ["pharma_storage_to_verifier_VO","pharma_storage_to_verifier_No_VO","pharma_cads_multi_veri_sym_key","pharma_cads_multi_veri_file","NVer_exit"]
+topic02 = ["pharma_validator_to_verifier_with_VO","p_vali_to_veri_multi_sym_key","p_vali_to_veri_multi_file","NVer_exit"]
+topic03 = ["logi_CADS_to_pharma_verifier_VO","logi_validator_to_verifier_with_VO_for_pharma","NVer_query_sent","NVer_query_sent_multi",
+            "logi_multi_voCADS_to_pharma_sym_key","logi_multi_voCADS_to_pharma_file",
+            "logi_multi_voBlock_to_pharma_sym_key","logi_multi_voBlock_to_pharma_file","NVer_exit"]
 
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)

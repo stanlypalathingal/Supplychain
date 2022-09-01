@@ -1,3 +1,6 @@
+import warnings
+warnings.filterwarnings("ignore")
+
 import paho.mqtt.publish as pb
 import paho.mqtt.subscribe as sub
 from threading import Thread
@@ -23,6 +26,9 @@ from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
 from Crypto.Signature import pkcs1_15
 from Crypto.Hash import SHA1
 import hashlib
+from cryptography.fernet import Fernet
+
+logi_query_sym_key=""
 
 no_of_devices =3    # tells the number of devices to collect data from
 
@@ -101,6 +107,7 @@ def hash_verify(mess):
 #     pb.single(publish_topic, value, 0, False, host, PORT)
 
 def on_message_print_1(client, userdata, message):
+    global query_veri_sym_key
     if(message.topic=="logi_CADS_to_NQ_GeneralData01"):
         mess,signature = splitTheMessage(message.payload)
         if verify(Cloud_ADS_pub,mess,signature):
@@ -110,6 +117,16 @@ def on_message_print_1(client, userdata, message):
         if verify(Cloud_ADS_pub,mess,signature):
            hash_verify(mess)
     elif(message.topic=="logi_CADS_to_NQ_Range_variable_01"):
+        mess,signature = splitTheMessage(message.payload)
+        if verify(Cloud_ADS_pub,mess,signature):
+           hash_verify(mess)
+    elif(message.topic=="sym_key_CADS"):
+        mess,signature = splitTheMessage(message.payload)
+        if verify(Cloud_ADS_pub,mess,signature):
+           print(mess)
+           query_veri_sym_key= bytes.fromhex(mess)
+           print("received data to be verified   :", query_veri_sym_key)
+    elif(message.topic=="encFile_from_CADS"):
         mess,signature = splitTheMessage(message.payload)
         if verify(Cloud_ADS_pub,mess,signature):
            hash_verify(mess)
@@ -127,7 +144,8 @@ def on_message_print_2(client, userdata, message):
         client.disconnect()
         print("exit from logi_Query")
 
-topic01 = [ "logi_CADS_to_NQ_GeneralData01","logi_CADS_to_NQ_Range_date01","logi_CADS_to_NQ_Range_variable_01","logi_NQ_exit"]
+topic01 = [ "logi_CADS_to_NQ_GeneralData01","logi_CADS_to_NQ_Range_date01","logi_CADS_to_NQ_Range_variable_01",
+            "sym_key_CADS","encFile_from_CADS", "logi_NQ_exit"]
 topic02 = ["pharma_query_to_logi_query_1","logi_NQ_exit"]
 
 def subscribe_thread_1(topic,host1,PORT):

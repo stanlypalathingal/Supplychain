@@ -1,7 +1,12 @@
+import warnings
+warnings.filterwarnings("ignore")
+
 import paho.mqtt.subscribe as sub
 import paho.mqtt.publish as pb
 import paho.mqtt.client as mqtt
 from threading import Thread
+import pandas as pd
+import csv
 
 from inbound_oracle import *
 
@@ -54,6 +59,9 @@ from Crypto.Signature import pkcs1_15
 from Crypto.Hash import SHA1
 
 import hashlib
+from cryptography.fernet import Fernet
+
+sym_Key=""
 
 # Load its own Keys
 with open('data/Node_Validator_pvt.pem', 'r') as f:
@@ -110,6 +118,34 @@ def hashing_details(mess):
     hash=(result.hexdigest())
     return hash
 
+def query_data_result(filename,pubKey,topic1,topic2,destinationIp):
+    # global time_data_send, time_file_encryption
+    f=open(filename)
+    # print("encrypt File start ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    # start=time.time()
+    file=f.read()
+    byteFile= bytes(file,"utf-8")
+    symKey=Fernet.generate_key() # generate symmetric key
+    hex1=symKey.hex()
+    # print(symKey)
+    f=Fernet(symKey)
+    fileToSend = f.encrypt(byteFile)
+    cipher_text = encrypt(pubKey,hex1)
+    signature = sign(private_key,hex1)
+    publishResult(cipher_text+b'signature'+signature,topic1,destinationIp)
+    publishResult(fileToSend,topic2,destinationIp)
+    # print("encrypt File end ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    # time_data_send =time.time()
+    # end=time.time()
+    # time_file_encryption = end-start
+    # print("time for file encryption is   ", time_file_encryption)
+    if(print_result=="y"):
+        print("sent data to query")
+
+# def clearFiles(file):
+# 	f = open(file, "w")
+# 	f.truncate()
+# 	f.close()
 # *****************************************************************************************************************************************************
                                                 # *********** Cryptography Related End ***********
 # *****************************************************************************************************************************************************
@@ -131,7 +167,8 @@ def splitTheMessage(mess):
 
 
 topic01 = ["logi_dataNode_to_validator","logi_NV_exit"]
-topic02=  ["logi_verifier_to_validator_for_VO","logi_NV_exit"]
+topic02=  ["logi_verifier_to_validator_for_VO","logi_veri_multi_txn_hash_sym_key","logi_veri_multi_txn_hash_file",
+            "logi_veri_multi_txn_hash_p_sym_key","logi_veri_multi_txn_hash_p_file","logi_NV_exit"]
 topic03=  ["pharma_verifier_to_logi_validator_for_VO","logi_NV_exit"]
 
 def on_message_print_1(client, userdata, message):
@@ -158,12 +195,14 @@ def on_message_print_1(client, userdata, message):
         print("exit from logi_Validator")
 
 def on_message_print_2(client, userdata, message):    
+    global sym_Key
     if(message.topic=="logi_verifier_to_validator_for_VO"):
         mess,signature = splitTheMessage(message.payload)
-        if(print_result == "y"):
-            print(mess)
+        
         if(verify_blockchain(Node_verifier_pub,mess,signature)):
-            print(mess)
+            # print(mess)
+            if(print_result == "y"):
+                print(mess)
             print("received request for VO")
             on_chain_data,block_hash_validator,block_no_validator = verification_object(mess,print_result)
             sending_hash1 = on_chain_data+","+str(block_no_validator)+","+block_hash_validator
@@ -171,6 +210,93 @@ def on_message_print_2(client, userdata, message):
             signature = sign(private_key,sending_hash1)
             publishResult(cipher_text1+ b'signature'+signature,"logi_validator_to_verifier_with_VO",host_verifier)
         print("\n")
+
+
+    # Request for multiple verification objects
+    elif(message.topic =="logi_veri_multi_txn_hash_sym_key"):
+        mess,signature = splitTheMessage(message.payload)
+        # print(mess)
+        if(verify_blockchain(Node_verifier_pub,mess,signature)):
+            # print(mess)
+            sym_Key= bytes.fromhex(mess)
+            # if(print_result =="y"):
+            #     print("received data to be verified   :", sym_Key)
+    elif(message.topic =="logi_veri_multi_txn_hash_file"):
+        # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
+        f=Fernet(sym_Key)
+        mess= (f.decrypt(message.payload))
+        mess=mess.decode()
+        # time_data_from_pharma = time.time()
+        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+            
+        dataFromCADS=open("data/vo_tx_hash.csv","w+")
+        dataFromCADS.write(mess)
+        dataFromCADS.close()
+        df=pd.read_csv("data/vo_tx_hash.csv",header=0)
+        print("received data for multiple_VO")
+        # print(df)
+        vo_blockchain= []
+        for x in range(0,len(df)):
+            if(print_result =="y"):
+                print(df.iloc[x].item())
+                print(x)
+            
+            on_chain_data,block_hash_validator,block_no_validator = verification_object(df.iloc[x].item(),print_result)
+            my_dict = {"on_chain_data":on_chain_data,"block_no_validator":block_no_validator,"block_hash_validator":block_hash_validator}
+            vo_blockchain.append(my_dict)
+        df=pd.DataFrame()
+        df = df.append(vo_blockchain,ignore_index=True)
+        df.to_csv("data/vo_blockchain_to_logi_veri.csv",mode="w+",index=False)
+        query_data_result("data/vo_blockchain_to_logi_veri.csv",Node_verifier_pub,"vali_to_veri_multi_sym_key","vali_to_veri_multi_file",host_verifier)
+        if(print_result =="y"):
+            print(df)
+
+        vo_blockchain.clear()
+        df=pd.DataFrame()
+        # clearFiles()
+
+    # Request for multiple verification objects for pharma request
+    elif(message.topic =="logi_veri_multi_txn_hash_p_sym_key"):
+        mess,signature = splitTheMessage(message.payload)
+        # print(mess)
+        if(verify_blockchain(Node_verifier_pub,mess,signature)):
+            # print(mess)
+            sym_Key= bytes.fromhex(mess)
+
+    elif(message.topic =="logi_veri_multi_txn_hash_p_file"):
+        # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
+        f=Fernet(sym_Key)
+        mess= (f.decrypt(message.payload))
+        mess=mess.decode()
+        # time_data_from_pharma = time.time()
+        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+            
+        dataFromCADS=open("data/vo_tx_hash.csv","w+")
+        dataFromCADS.write(mess)
+        dataFromCADS.close()
+        df=pd.read_csv("data/vo_tx_hash.csv",header = 0)
+        print("received data for multiple_VO")
+        # print(df)
+        vo_blockchain= []
+        for x in range(0,len(df)):
+            if(print_result =="y"):
+                print(df.iloc[x].item())
+                print(x)
+            
+            on_chain_data,block_hash_validator,block_no_validator = verification_object(df.iloc[x].item(),print_result)
+            my_dict = {"on_chain_data":on_chain_data,"block_no_validator":block_no_validator,"block_hash_validator":block_hash_validator}
+            vo_blockchain.append(my_dict)
+        df=pd.DataFrame()
+        df = df.append(vo_blockchain,ignore_index=True)
+        df.to_csv("data/vo_blockchain_to_logi_veri.csv",mode="w+",index=False)
+        query_data_result("data/vo_blockchain_to_logi_veri.csv",Node_verifier_pub,"vali_to_veri_multi_p_sym_key","vali_to_veri_multi_p_file",host_verifier)
+        if(print_result =="y"):
+            print(df)
+
+        vo_blockchain.clear()
+        df=pd.DataFrame()
+        # clearFiles()
+
     elif(message.topic=="logi_NV_exit"):
         client.disconnect()
         print("exit from logi_Validator")

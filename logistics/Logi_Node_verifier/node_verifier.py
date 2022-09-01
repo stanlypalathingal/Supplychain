@@ -1,3 +1,6 @@
+import warnings
+warnings.filterwarnings("ignore")
+
 import requests as r
 import pandas as pd
 import time
@@ -39,8 +42,10 @@ no_of_devices =3    # tells the number of devices to collect data from
 from Crypto.PublicKey import RSA
 from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
 import hashlib
-# from Crypto.Hash import SHA1
-# from Crypto.Signature import pkcs1_15
+from cryptography.fernet import Fernet
+sym_Key = ""
+from Crypto.Hash import SHA1
+from Crypto.Signature import pkcs1_15
 
 # Load the Keys
 with open('data/Node_verifier_pvt.pem', 'r') as f:
@@ -49,8 +54,8 @@ with open('data/Node_verifier_pub.pem', 'r') as f:
     public_key = RSA.importKey(f.read())
 with open('data/Node_Validator_pub.pem', 'r') as f:
     public_key_Node_Validator = RSA.importKey(f.read())
-with open('data/Node_Display_pub.pem', 'r') as f:
-    public_key_Node_Display = RSA.importKey(f.read())
+with open('data/Cloud_ADS_pub.pem', 'r') as f:
+    Cloud_ADS_pub = RSA.importKey(f.read())
 
 #Encryption adn Decryption
 def encrypt(key,data):
@@ -59,6 +64,14 @@ def encrypt(key,data):
 def decrypt(key,data):
     decipher = Cipher_PKCS1_v1_5.new(key)
     return decipher.decrypt(data, None).decode()
+
+# Signature 
+def sign(pvt,message):
+    digest = SHA1.new()
+    digest.update(message.encode())
+    signer = pkcs1_15.new(pvt)
+    signature = signer.sign(digest)
+    return signature
 
 # *****************************************************************************************************************************************************
                                                 # *********** Cryptography Related End ***********
@@ -86,11 +99,39 @@ def prepareForPublish1(detail,topic,key,host):
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********
 # *****************************************************************************************************************************************************
+# Encrypting files
+def encFile(filename):
+    global time_pharma_to_logi
+    f=open(filename)
+    file=f.read()
+    byteFile= bytes(file,"utf-8")
+    symKey=Fernet.generate_key() # generate symmetric key
+    hex1=symKey.hex()
+    # print(symKey)
+    f=Fernet(symKey)
+    fileToSend = f.encrypt(byteFile)
+    cipher_text = encrypt(Cloud_ADS_pub,hex1)
+    signature = sign(private_key,hex1)
+    publishResult(cipher_text+b'signature'+signature,"logi_multi_verification_to_CADS",host_local)
+    # print("send key")
+    time.sleep(1)
+    publishResult(fileToSend,"logi_multi_veri_to_CADS",host_local)
+    # time_pharma_to_logi= time.time()
+    print("sent file to query")
+
 
 def askForData():
-    data_for_verification = input("Enter the data to be verified  ")
-    prepareForPublish1(data_for_verification,"logi_verifier_to_storage_for_VO",public_key_Node_Display,host_cloud_ads_1)
-    print("\n")
+    print("1. Single data verification ")
+    print("2. Multiple data Verification ")
+    # print("3. Benchmarking process ")
+    option1 = input("Enter the option  ")
+    if(option1==str(1)):
+        data_for_verification = input("Enter the data to be verified  ")
+        prepareForPublish1(data_for_verification,"logi_verifier_to_storage_for_VO",Cloud_ADS_pub,host_cloud_ads_1)
+        print("\n")   
+    elif(option1==str(2)):
+        encFile("data/verification_file.csv")
+        time.sleep(1)
 
 looping=True
 while(looping):
