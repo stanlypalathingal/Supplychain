@@ -147,8 +147,10 @@ def askForData():
     elif(option1==str(2)):
         no_records = input("Number of records : ")
         df_temp=pd.read_csv("data/pharmaceutical.csv",header=0)
-        df= df_temp[0:int(no_records)]
+        df_temp=df_temp[0:60000]
+        df= df_temp.sample(n=int(no_records))
         start_process= time.time()
+        df.to_csv("data/verification_file.csv",index=False,mode="w")
         print("\nProcess started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
         # df=pd.read_csv("data/verification_file.csv",header = 0)
         df.drop(["pro_name","pro_mfg_date","pro_exp_date","plant","prod_country","weight","deli_location"],axis=1, inplace=True)
@@ -171,7 +173,7 @@ def askForData():
 
 looping=True
 while(looping):
-    option1=input("Verification of Data - y/n :  ")
+    option1=input("\nVerification of Data - y/n :  ")
     if(option1=="y"):
         askForData()
         time.sleep(5)

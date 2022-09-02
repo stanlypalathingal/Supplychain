@@ -153,8 +153,8 @@ def query_data_result(filename,pubKey,topic1,topic2,destinationIp):
     time_data_send =time.time()
     end=time.time()
     time_file_encryption = end-start
-    print("time for file encryption is   ", time_file_encryption)
     if(print_result=="y"):
+        print("time for file encryption is   ", time_file_encryption)
         print("sent data to query")
 
 def decFile_verifier(sym_Key,message):
@@ -461,7 +461,8 @@ remote_query_data_queue = queue.Queue()
 def on_message_print_3(client, userdata, message):
     global sym_Key, time_data_from_pharma, time_data_send, time_file_encryption
     if(message.topic == "pharma_NQ_to_logi_CADS_symKey"):
-        print("\nreceived the key")
+        if(print_result=="y"):
+            print("\nreceived the key")
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
             sym_Key= bytes.fromhex(mess)
@@ -486,6 +487,8 @@ def on_message_print_3(client, userdata, message):
         a = (logi_data.logi_id.to_string(index=False).split('\n '))
         b = (logi_data.uni_pro_id.to_string(index=False).split('\n '))
 
+        # print(a)
+        # print(b)
         mongo_query_prepare={ 'logi_id' : { '$in' : a} ,'uni_pro_id' : { '$in' :b}}
         query_file= DisplayData.find(mongo_query_prepare)
         logi_query_result =pd.DataFrame(query_file)

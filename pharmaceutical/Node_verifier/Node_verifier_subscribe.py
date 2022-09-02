@@ -1,3 +1,6 @@
+import warnings
+warnings.filterwarnings("ignore")
+
 import json
 from datetime import datetime
 import sys
@@ -27,7 +30,8 @@ sym_Key=""
 sym_Key_logi_cads=""
 sym_Key_logi_block=""
 
-benchmarking_Nver
+benchmarking_Nver= ""
+benchmarking = []
 
 # Load the Keys
 with open('data/Node_verifier_pvt.pem', 'r') as f:
@@ -164,7 +168,6 @@ def on_message_print_1(client, userdata, message):
             sym_Key= bytes.fromhex(mess)
 
     elif(message.topic =="pharma_cads_multi_veri_file"):
-        time_from_CADS_1=time.time()
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
         f=Fernet(sym_Key)
         # print("\npharma_cads decryption started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
@@ -173,7 +176,7 @@ def on_message_print_1(client, userdata, message):
         # print("\npharma_cads decryption ended at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
         # time_data_from_pharma = time.time()
         # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-            
+        time_from_CADS_1=time.time()
         dataFromCADS=open("data/vo_cads_pharma.csv","w+")
         dataFromCADS.write(mess)
         dataFromCADS.close()
@@ -234,11 +237,12 @@ def on_message_print_2(client, userdata, message):
 
     elif(message.topic =="p_vali_to_veri_multi_file"):
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
-        time_from_block_1 = time.time()
+       
         f=Fernet(sym_Key)
         # print("\npharma_block decryption started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
         mess= (f.decrypt(message.payload))
         mess=mess.decode()
+        time_from_block_1 = time.time()
         # print("\npharma_block decryption ended at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
         # time_data_from_pharma = time.time()
         # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
@@ -313,12 +317,13 @@ def on_message_print_3(client, userdata, message):
             sym_Key_logi_cads= bytes.fromhex(mess)
 
     elif(message.topic =="logi_multi_voCADS_to_pharma_file"):
-        time_from_CADS_2 = time.time()
+        print("received logi vo cads")
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
         f=Fernet(sym_Key_logi_cads)
         # print("\nlogi cads decryption started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
         mess= (f.decrypt(message.payload))
         mess=mess.decode()
+        time_from_CADS_2 = time.time()
         # print("\nlogi cads decryption ended at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
 
         # time_data_from_pharma = time.time()
@@ -337,16 +342,17 @@ def on_message_print_3(client, userdata, message):
             sym_Key_logi_block= bytes.fromhex(mess)
 
     elif(message.topic =="logi_multi_voBlock_to_pharma_file"):
-        time_from_block_2 = time.time()
+        print("received logi vo blockchain")
+        
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
         f=Fernet(sym_Key_logi_block)
         # print("\nlogi block decryption started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
         mess= (f.decrypt(message.payload))
         mess=mess.decode()
+        time_from_block_2 = time.time()
         # print("\nlogi block decryption started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
         # time_data_from_pharma = time.time()
         # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-            
         dataFromCADS=open("data/vo_blockchain_logi.csv","w+")
         dataFromCADS.write(mess)
         dataFromCADS.close()
@@ -365,6 +371,7 @@ def on_message_print_3(client, userdata, message):
             else:
                 print("not verified")
         print("verification process is complete")
+        process_complete= time.time() 
         # print(len(df_vo_cads_pharma))
         # print(len(df_vo_block_pharma))
         # print(len(df_vo_cads_logi))
@@ -373,15 +380,23 @@ def on_message_print_3(client, userdata, message):
         start_process, file_pre, enc_file1,enc_file2 = float(benchmarking_Nver[0]), float(benchmarking_Nver[1]), float(benchmarking_Nver[2]), float(benchmarking_Nver[3])  
 
         # print ("\n\nThe details are correct in both pharmaceutical and logistic blockchains.\nVerification complete")
-        print("time file preparation time                        :",round(file_pre - start_process,2))
-        print("encrypt first file                                :",round(enc_file1 - file_pre,2))
-        print("encrypt second file                               :",round(enc_file2 - enc_file1,2))
-        print("time for VO from CADS_1                           :",round(time_from_CADS_1 - enc_file1,2))
-        print("time for VO from blockchain_1 Pharmaceutical      :",round(time_from_block_1 - time_from_CADS_1,2))
-        print("time for VO from CADS_2                           :",round(time_from_CADS_2 - enc_file2,2))
+        # print("time file preparation time                        :",round(file_pre - start_process,2))
+        # print("encrypt first file                                :",round(enc_file1 - file_pre,2))
+        # print("encrypt second file                               :",round(enc_file2 - enc_file1,2))
+        print("time for pharma verification                      :",round(time_from_block_1 - start_process,2))
+        print("time for logi verification                        :",round(time_from_block_2 - start_process,2))
+        # print("time for VO from CADS_2                           :",round(time_from_CADS_2 - enc_file2,2))
         # print("time for VO from blockchain_2 Logistics           :",round(time_from_block_2 - time_from_CADS_2,2))
-        print("total time required                               :",round(time_from_block_2 - start_process,2))
+        print("total time required                               :",round(process_complete - start_process,2))
         print("\nprocess completed ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+
+        df_benchmark = pd.DataFrame()
+        benchmarking=[]
+        bench_dict = {"total_data": len(df_vo_cads_logi),'time_pharma_verification':round(time_from_block_1 - start_process,2),'time_logi_verification':round(time_from_block_2 - start_process,2),'total_time': round(process_complete-start_process,2)}
+        # print("total time  = ", round(process_complete - start_process,2))
+        benchmarking.append(bench_dict)
+        df_benchmark = df_benchmark.append(benchmarking,ignore_index = False)
+        df_benchmark.to_csv("../benchmarking_verification.csv",mode="a+",header=False,index=False)
 
     elif(message.topic =="pharma_storage_to_verifier_No_VO"):
         mess,signature = splitTheMessage(message.payload)
