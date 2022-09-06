@@ -133,7 +133,7 @@ def askForData():
 
         cipher_text = encrypt(pub_CADS,data_for_verification)
         signature = sign(private_key,data_for_verification)
-        print("Send data to be verified at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+        # print("Send data to be verified at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
         
         publishResult(cipher_text+b'signature'+signature,"pharma_verifier_to_storage_for_VO",host_cloud_ads_1)
         # prepareForPublish1(data_for_verification,"pharma_verifier_to_storage_for_VO",public_key_Node_Display,host_cloud_ads_1)
@@ -151,7 +151,7 @@ def askForData():
         df= df_temp.sample(n=int(no_records))
         start_process= time.time()
         df.to_csv("data/verification_file.csv",index=False,mode="w")
-        print("\nProcess started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+        # print("\nProcess started at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
         # df=pd.read_csv("data/verification_file.csv",header = 0)
         df.drop(["pro_name","pro_mfg_date","pro_exp_date","plant","prod_country","weight","deli_location"],axis=1, inplace=True)
         df.to_csv("data/verification_to_logistics.csv",index=False,mode="w")

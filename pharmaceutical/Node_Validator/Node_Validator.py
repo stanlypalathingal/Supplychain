@@ -196,7 +196,8 @@ def on_message_print_1(client, userdata, message):
             data_to_DB(sending_message)
             
     elif(message.topic=="NV_exit"):
-        print("Exit the Validator")
+        if(print_result=="y"):
+            print("Exit the Validator")
         client.disconnect()
 
 def on_message_print_2(client, userdata, message):   
@@ -206,7 +207,7 @@ def on_message_print_2(client, userdata, message):
         if(verify_blockchain(Node_verifier_pub,mess,signature)):
             if(print_result=="y"):
                 print(mess)
-            print("received request for VO")
+                print("received request for VO")
             on_chain_data,block_hash_validator,block_no_validator = verification_object(mess,print_result)
             sending_hash1 = on_chain_data+","+str(block_no_validator)+","+block_hash_validator
             cipher_text1 = encrypt(Node_verifier_pub,sending_hash1)
@@ -233,7 +234,8 @@ def on_message_print_2(client, userdata, message):
         dataFromCADS.write(mess)
         dataFromCADS.close()
         df=pd.read_csv("data/vo_tx_hash.csv")
-        print("received data for multiple_VO")
+        if(print_result=="y"):
+            print("received data for multiple_VO")
         # print(df)
         vo_blockchain= []
         for x in range(0,len(df)):
@@ -256,7 +258,8 @@ def on_message_print_2(client, userdata, message):
         # clearFiles()
 
     elif(message.topic=="NV_exit"):
-        print("Exit the Validator")
+        if(print_result=="y"):
+            print("Exit the Validator")
         client.disconnect()
 def subscribe_thread_1(topic,host1,PORT):
     sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)

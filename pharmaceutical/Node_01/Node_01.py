@@ -1,4 +1,5 @@
 # import requests as r
+from ctypes import pointer
 import pandas as pd
 import time
 import json
@@ -94,4 +95,7 @@ def prepareForPublishMessage(data,topic):
 send_data = input("Send data to blockchain - y/n ")
 if(send_data == "y"):
     # prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
-    prepareForPublish1("data/pharmaceutical.csv",Node_validator_pub,"pharma_IoTD01/encrypted",0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
+    starting_point = input("starting point  ")
+    df = df[int(starting_point):]
+    df.to_csv("data/temp_harmaceutical.csv",mode = "w+")
+    prepareForPublish1("data/temp_harmaceutical.csv",Node_validator_pub,"pharma_IoTD01/encrypted",0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip

@@ -83,26 +83,48 @@ def askForOptions():
     print("1. General data")
     print("2. Get date range data ")
     print("3. Get date range query of specific variables ")
+    print("4. Benchmarking ")
     option1 = input("Enter the option  ")
     if(option1==str(1)):
-        cipher_text=encrypt(Cloud_ADS_pub,"some data")    
-        signature = sign(private_key,"some data")
+        logi_id = input("Enter the logi id    ")
+        cipher_text=encrypt(Cloud_ADS_pub,logi_id)    
+        signature = sign(private_key,logi_id)
         publishResult(cipher_text+ b'signature'+signature,"logi_NQ_to_CADS_GeneralData01",host_cloud_ads_1)      
     elif(option1==str(2)):
-        date1 = input("Starting date (yyyy-mm-dd) :  ")
-        date2 = input("Ending date (yyyy-mm-dd)   :  ")
-        cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2))    
-        signature = sign(private_key,date1+","+date2)
-        publishResult(cipher_text+ b'signature'+signature,"logi_NQ_to_CADS_Date_range_01",host_cloud_ads_1)        
-        time.sleep(1)
+        access_control = input("provide access id   ")
+        if(access_control == ("sany05")):
+            date1 = input("Starting date (yyyy-mm-dd) :  ")
+            date2 = input("Ending date (yyyy-mm-dd)   :  ")
+            cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2))    
+            signature = sign(private_key,date1+","+date2)
+            publishResult(cipher_text+ b'signature'+signature,"logi_NQ_to_CADS_Date_range_01",host_cloud_ads_1)        
+        # time.sleep(1)
+        else:
+            print("Invalid access id")
     elif(option1==str(3)):
-        date1 = input("Starting date (yyyy-mm-dd) :  ")
-        date2 = input("Ending date (yyyy-mm-dd)   :  ")
-        logistics_id = input("Enter the name of logistic_id    :  ")
-        cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2+","+logistics_id))    
-        signature = sign(private_key,(date1+","+date2+","+logistics_id))
-        publishResult(cipher_text+ b'signature'+signature,"logi_NQ_to_CADS_Date_variable_01",host_cloud_ads_1)        
-        time.sleep(1)
+        access_control = input("provide access id   ")
+        if(access_control == ("sany05")):
+            date1 = input("Starting date (yyyy-mm-dd) :  ")
+            date2 = input("Ending date (yyyy-mm-dd)   :  ")
+            logistics_id = input("Enter the name of logistic_id    :  ")
+            cipher_text=encrypt(Cloud_ADS_pub,(date1+","+date2+","+logistics_id))    
+            signature = sign(private_key,(date1+","+date2+","+logistics_id))
+            publishResult(cipher_text+ b'signature'+signature,"logi_NQ_to_CADS_Date_variable_01",host_cloud_ads_1)        
+        # time.sleep(1)
+        else:
+            print("Invalid access id")
+    elif(option1==str(4)):
+        access_control = input("provide access id   ")
+        if(access_control == ("sany05")):
+            no_or_records = input("Number of records    : ")
+            cipher_text=encrypt(Cloud_ADS_pub,no_or_records)    
+            signature = sign(private_key,no_or_records)
+            publishResult(cipher_text+ b'signature'+signature,"logi_NQ_to_CADS_benchmark_1",host_cloud_ads_1) 
+            # publishResult(str(time.time()),"NQ_query_sent",host_local)
+            # print("\nSend range and variable request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])         
+        # time.sleep(1)
+        else:
+            print("Invalid access id")
 looping=True
 while(looping):
     option1=input("Query - y/n :  ")

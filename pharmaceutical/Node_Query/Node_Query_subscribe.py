@@ -147,10 +147,10 @@ def hash_verify():
 
     # Sending files to Logi_CADS
     logi_data = df_pharma_data[["uni_pro_id","logi_id"]]
-    logi_data.to_csv("data/pharma_to_logi_temp_data.csv",mode="a+",index=False)
-    
+    logi_data.to_csv("data/pharma_to_logi_temp_data.csv",mode="w+",index=False)
+
     query_data_result("data/pharma_to_logi_temp_data.csv")
-    print("send data to logi at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
+    # print("send data to logi at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
     logi_data=pd.DataFrame()
 
     clearFiles("data/pharma_to_logi_temp_data.csv")
@@ -179,9 +179,13 @@ def hash_verify_logi():
             print(content_data[x])
 
     df=pd.merge(df_pharma_data,df_logi_data, on='uni_pro_id',how = 'inner')
-    print(df)
+    # print(len(df))
+    if(len(df)!=1):
+        print(df)
+    else:
+        print("\nData requested is present in company database\n")
     time_after_join= time.time()
-    print("Joined data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])   
+    # print("Joined data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])   
     
     # print(time_from_CADS-time_query_sent)
     # print(time_logi_data-time_pharma_to_logi)
@@ -265,7 +269,8 @@ def process_thread_1():
             dataFromCADS.write(mess)
             dataFromCADS.close()
             df_pharma_data=pd.read_csv("data/query_result_from_CADS.csv",header=0)
-            print(df_pharma_data)
+            # if(len(df_pharma_data)<1):
+            #     print(df_pharma_data)
             clearFiles("data/query_result_from_CADS.csv")
             
             # print("\nreceived data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
@@ -285,7 +290,8 @@ def process_thread_1():
             # print(df_query_data)
             clearFiles("data/logi_result_from_logi_CADS.csv")
             time_logi_data = time.time()
-            print("\nreceived data from logi_CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+
+            # print("\nreceived data from logi_CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
             hash_verify_logi()
         elif topic == "logi_to_pharma_NQ_symKey":
             # print("received key from logi")

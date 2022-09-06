@@ -9,7 +9,7 @@ PORT = 1883
 # Load the abi file
 with open('oracle.json') as f:
     abi=json.load(f)
-    print("ABI loaded")
+    # print("ABI loaded")
 
 # Load the json file with walle addresses
 with open('../config.json') as f:

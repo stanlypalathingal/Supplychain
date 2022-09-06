@@ -157,20 +157,28 @@ def query_data_result(filename,pubKey,topic1,topic2,destinationIp):
         print("time for file encryption is   ", time_file_encryption)
         print("sent data to query")
 
-def decFile_verifier(sym_Key,message):
-    f=Fernet(sym_Key)
+def file_decrypt(sym_key,message,filename):
+    f=Fernet(sym_key)
     mess= (f.decrypt(message))
     mess=mess.decode()
-    # time_data_from_pharma = time.time()
-    # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-        
-    dataFromCADS=open("data/logi_multi_veri_data.csv","a+")
+        # print("\npharma_cads decryption ended at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
+        # time_data_from_pharma = time.time()
+        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    
+    dataFromCADS=open(filename,"w+")
     dataFromCADS.write(mess)
     dataFromCADS.close()
-    df_logi_dec_data=pd.read_csv("data/logi_multi_veri_data.csv",header=0)
-    if(print_result == "y"):
-        print(df_logi_dec_data)
-    return df_logi_dec_data
+
+def prepareData(query_file):
+    df=pd.DataFrame(query_file)
+    df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
+    df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="w+",index=False)
+
+    # print(df)
+
+    query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
+    clearFiles("data/CADS_temp_data_to_NQ.csv")
+
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related Start ***********
 # *****************************************************************************************************************************************************
@@ -187,7 +195,7 @@ topic02= ["logi_NQ_to_CADS_GeneralData01","logi_NQ_to_CADS_Date_range_01","logi_
             "logi_verifier_to_storage_for_VO",
             "logi_verifier_to_storage_for_VO_to_pharma",
             "logi_NV_to_CADS_Data_for_pharma_veri",
-            "logi_multi_verification_to_CADS","logi_multi_veri_to_CADS",
+            "logi_multi_verification_to_CADS","logi_multi_veri_to_CADS","logi_NQ_to_CADS_benchmark_1",
             "pharma_multi_logiV_to_LogiCADS_sym_key","pharma_multi_logiV_to_LogiCADS_file","logi_CADS_exit"] # for query data
 topic03 = ["pharma_query_to_logi_query_1","pharma_NQ_to_logi_CADS_symKey","pharma_NQ_to_logi_CADS_encFile","logi_CADS_exit"]
 
@@ -292,15 +300,16 @@ def on_message_print_2(client, userdata, message):
             #     print("received data to be verified   :", logi_veri_sym_key)
     elif(message.topic =="logi_multi_veri_to_CADS"):
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
-        f=Fernet(logi_veri_sym_key)
-        mess= (f.decrypt(message.payload))
-        mess=mess.decode()
+        file_decrypt(logi_veri_sym_key,message.payload,"data/logi_multi_veri_data.csv")
+        # f=Fernet(logi_veri_sym_key)
+        # mess= (f.decrypt(message.payload))
+        # mess=mess.decode()
         # time_data_from_pharma = time.time()
         # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
             
-        dataFromCADS=open("data/logi_multi_veri_data.csv","w+")
-        dataFromCADS.write(mess)
-        dataFromCADS.close()
+        # dataFromCADS=open("data/logi_multi_veri_data.csv","w+")
+        # dataFromCADS.write(mess)
+        # dataFromCADS.close()
         with open("data/logi_multi_veri_data.csv") as file:
             records = [x.strip("\n") for x in file.readlines()]
         hashed = [hashing_details(x) for x in records]
@@ -316,21 +325,22 @@ def on_message_print_2(client, userdata, message):
 
 # for the multiple verification process from pharma - from logi verifier to CADS
     elif(message.topic == "pharma_multi_logiV_to_LogiCADS_sym_key"):
-        print("\nreceived the key")
+        # print("\nreceived the key")
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_verifier_pub,mess,signature)):
             sym_Key= bytes.fromhex(mess)
             # print(sym_Key)
 
     elif(message.topic == "pharma_multi_logiV_to_LogiCADS_file"):
-        f=Fernet(sym_Key)
-        mess= (f.decrypt(message.payload))
-        mess=mess.decode()
+        file_decrypt(sym_Key,message.payload,"data/pharma_multi_data_from_logiV.csv")
+        # f=Fernet(sym_Key)
+        # mess= (f.decrypt(message.payload))
+        # mess=mess.decode()
         # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
         
-        dataFromCADS=open("data/pharma_multi_data_from_logiV.csv","w+")
-        dataFromCADS.write(mess)
-        dataFromCADS.close()
+        # dataFromCADS=open("data/pharma_multi_data_from_logiV.csv","w+")
+        # dataFromCADS.write(mess)
+        # dataFromCADS.close()
 
         df_logi_query_data=pd.read_csv("data/pharma_multi_data_from_logiV.csv",header=0)
         if(print_result == "y"):
@@ -339,8 +349,8 @@ def on_message_print_2(client, userdata, message):
         # time_logi_start = time.time()
         # print("logistics start at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
         logi_data = df_logi_query_data[["uni_pro_id","logi_id"]]
-        a = (logi_data.logi_id.to_string(index=False).split('\n '))
-        b = (logi_data.uni_pro_id.to_string(index=False).split('\n '))
+        a = (logi_data.logi_id.to_string(index=False).strip().split('\n '))
+        b = (logi_data.uni_pro_id.to_string(index=False).strip().split('\n '))
 
         mongo_query_prepare={ 'logi_id' : { '$in' : a} ,'uni_pro_id' : { '$in' :b}}
         query_file= DisplayData.find(mongo_query_prepare)
@@ -368,29 +378,14 @@ def on_message_print_2(client, userdata, message):
     # Get some general data
     elif(message.topic=="logi_NQ_to_CADS_GeneralData01"):
         mess,signature = splitTheMessage1(message.payload)
-        print(mess)
+        # print(mess)
         if(verify(Node_query_pub,mess,signature)):
             if(print_result == "y"):
                 print("Received Query request for ",mess)
-            mongo_query_prepare_general={"logi_id":"logi0003885"} # kept this value as default
-            # query_file= DisplayData.find(mongo_query_prepare_general)
-            # df=pd.DataFrame(query_file)
-            # df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
-            # df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+            mongo_query_prepare_general={"logi_id":mess} # kept this value as default
 
-            # if(print_result == "y"):
-            #     print(df)
-
-            # query_data_result("data/CADS_temp_data_to_NQ.csv")
-            # clearFiles("data/CADS_temp_data_to_NQ.csv")
-
-            for x in DisplayData.find(mongo_query_prepare_general):
-                general_result = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
-                if(print_result == "y"):
-                    print(general_result)
-                cipher_text = encrypt(Node_query_pub,general_result)
-                signature = sign(private_key,general_result)
-                publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_NQ_GeneralData01",host_veri_and_query)
+            query_file= DisplayData.find(mongo_query_prepare_general)
+            prepareData(query_file)
                 
     # Get the range query of two datetime
     elif(message.topic=="logi_NQ_to_CADS_Date_range_01"):
@@ -401,14 +396,10 @@ def on_message_print_2(client, userdata, message):
             if(print_result == "y"):
                 print("Received Query request for data between ",starting_date, " and ", ending_date)
             mongo_query_range_date={"date_deli":{"$gt":starting_date,"$lte":ending_date}}
-            for x in DisplayData.find(mongo_query_range_date):
-                range_date = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
-                if(print_result == "y"):
-                    print(range_date)
-                cipher_text = encrypt(Node_query_pub,range_date)
-                signature = sign(private_key,range_date)
-                publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_NQ_Range_date01",host_veri_and_query)
-    
+
+            query_file= DisplayData.find(mongo_query_range_date)
+            prepareData(query_file)
+
     # Get datetime range quey of a particular variable
     elif(message.topic=="logi_NQ_to_CADS_Date_variable_01"):
         mess,signature = splitTheMessage1(message.payload)
@@ -418,13 +409,21 @@ def on_message_print_2(client, userdata, message):
             if(print_result == "y"):
                 print("Received Query request for data between ",starting_date, " and ", ending_date, " of logistics id  ",variable)
             mongo_query_range_date_variable={"logi_id":variable,"date_deli":{"$gt":starting_date,"$lte":ending_date}}
-            for x in DisplayData.find(mongo_query_range_date_variable):
-                range_variable = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]+","+x["hash"]
-                cipher_text = encrypt(Node_query_pub,range_variable)
-                signature = sign(private_key,range_variable)
-                publishResult(cipher_text+b'signature'+signature,"logi_CADS_to_NQ_Range_variable_01",host_veri_and_query)
-                if(print_result == "y"):
-                    print(range_variable)
+
+            query_file= DisplayData.find(mongo_query_range_date_variable)
+            prepareData(query_file)
+   
+    # For the benchmarking purposes
+    elif(message.topic=="logi_NQ_to_CADS_benchmark_1"):
+        mess,signature = splitTheMessage1(message.payload)
+        if(verify(Node_query_pub,mess,signature)):
+            # print(mess)
+            no_of_records = int(mess)
+            # print(type(no_of_records))
+            print("benchmarking for ",no_of_records," records")
+            # mongo_query_range_date={"pro_name":variable,"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
+            query_file = DisplayData.find({}).limit(no_of_records)
+            prepareData(query_file)
     
     # Get logistics details for verification for pharma - for single verification process
     elif(message.topic=="logi_NV_to_CADS_Data_for_pharma_veri"):
@@ -436,6 +435,7 @@ def on_message_print_2(client, userdata, message):
             if(print_result == "y"):
                 print("Received Query request for data between ",data01, " and ", data02)
             mongo_query_range_date_variable={"logi_id":data02,"uni_pro_id":data01}
+
             for x in DisplayData.find(mongo_query_range_date_variable):
                 range_variable = x["logi_id"]+","+x["uni_pro_id"]+","+x["date_rec"]+","+x["date_deli"]+","+x["deli_location"]
                 cipher_text = encrypt(public_key,range_variable)
@@ -468,15 +468,16 @@ def on_message_print_3(client, userdata, message):
             sym_Key= bytes.fromhex(mess)
             # print(sym_Key)
     elif(message.topic == "pharma_NQ_to_logi_CADS_encFile"):
-        f=Fernet(sym_Key)
-        mess= (f.decrypt(message.payload))
-        mess=mess.decode()
+        file_decrypt(sym_Key,message.payload,"data/logi_data_from_pharma_NQ.csv")
+        # f=Fernet(sym_Key)
+        # mess= (f.decrypt(message.payload))
+        # mess=mess.decode()
         time_data_from_pharma = time.time()
-        print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
         
-        dataFromCADS=open("data/logi_data_from_pharma_NQ.csv","a+")
-        dataFromCADS.write(mess)
-        dataFromCADS.close()
+        # dataFromCADS=open("data/logi_data_from_pharma_NQ.csv","w+")
+        # dataFromCADS.write(mess)
+        # dataFromCADS.close()
         df_logi_query_data=pd.read_csv("data/logi_data_from_pharma_NQ.csv",header=0)
         if(print_result == "y"):
             print(df_logi_query_data)
@@ -484,11 +485,9 @@ def on_message_print_3(client, userdata, message):
         time_logi_start = time.time()
         print("logistics start at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
         logi_data = df_logi_query_data[["uni_pro_id","logi_id"]]
-        a = (logi_data.logi_id.to_string(index=False).split('\n '))
-        b = (logi_data.uni_pro_id.to_string(index=False).split('\n '))
+        a = (logi_data.logi_id.to_string(index=False).strip().split('\n '))
+        b = (logi_data.uni_pro_id.to_string(index=False).strip().split('\n '))
 
-        # print(a)
-        # print(b)
         mongo_query_prepare={ 'logi_id' : { '$in' : a} ,'uni_pro_id' : { '$in' :b}}
         query_file= DisplayData.find(mongo_query_prepare)
         logi_query_result =pd.DataFrame(query_file)
@@ -496,7 +495,7 @@ def on_message_print_3(client, userdata, message):
 
         if(print_result == "y"):
             print((logi_query_result))
-        logi_query_result.to_csv("data/logi_CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+        logi_query_result.to_csv("data/logi_CADS_temp_data_to_NQ.csv",mode="w+",index=False)
         time_logi_end = time.time()
         print("logistics end at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
        

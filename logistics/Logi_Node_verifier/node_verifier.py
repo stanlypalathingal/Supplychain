@@ -117,7 +117,7 @@ def encFile(filename):
     time.sleep(1)
     publishResult(fileToSend,"logi_multi_veri_to_CADS",host_local)
     # time_pharma_to_logi= time.time()
-    print("sent file to query")
+    # print("sent file to query")
 
 
 def askForData():

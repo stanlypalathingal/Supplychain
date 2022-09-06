@@ -95,6 +95,14 @@ def clearFiles(file):
 	f = open(file, "w")
 	f.truncate()
 	f.close()
+def file_decrypt(sym_key,message,filename):
+    f=Fernet(sym_key)
+    mess= (f.decrypt(message))
+    mess=mess.decode()
+    
+    dataFromCADS=open(filename,"w+")
+    dataFromCADS.write(mess)
+    dataFromCADS.close()
 # *****************************************************************************************************************************************************
                                                 # *********** Cryptography Related End ***********
 # *****************************************************************************************************************************************************
@@ -128,7 +136,8 @@ def publishResult(value,publish_topic,host):
 def on_message_print_1(client, userdata, message):
     global sym_Key
     if(message.topic=="logi_storage_to_verifier_VO"):
-        print("Received VO_s")
+        if(print_result=="y"):
+            print("Received VO_s")
         # print(decrypt())
         mess,signature = splitTheMessage(message.payload)
         if(verify(Cloud_ADS_pub,mess,signature)):
@@ -158,15 +167,7 @@ def on_message_print_1(client, userdata, message):
             #     print("received data key   :", sym_Key)
     elif(message.topic =="logi_cads_multi_veri_file"):
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
-        f=Fernet(sym_Key)
-        mess= (f.decrypt(message.payload))
-        mess=mess.decode()
-        # time_data_from_pharma = time.time()
-        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-            
-        dataFromCADS=open("data/vo_cads_logi.csv","w+")
-        dataFromCADS.write(mess)
-        dataFromCADS.close()
+        file_decrypt(sym_Key,message.payload,"data/vo_cads_logi.csv")
         df=pd.read_csv("data/vo_cads_logi.csv")
         # print("vo from cads")
         if(print_result =="y"):
@@ -192,18 +193,10 @@ def on_message_print_1(client, userdata, message):
 
     elif(message.topic =="vo_cads_m_to_logiV_for_pharma_file"):
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
-        f=Fernet(sym_Key)
-        mess= (f.decrypt(message.payload))
-        mess=mess.decode()
-        # time_data_from_pharma = time.time()
-        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-            
-        dataFromCADS=open("data/vo_cads_logi_to_pharma.csv","w+")
-        dataFromCADS.write(mess)
-        dataFromCADS.close()
+        file_decrypt(sym_Key,message.payload,"data/vo_cads_logi_to_pharma.csv")
         df=pd.read_csv("data/vo_cads_logi_to_pharma.csv")
         df.drop("Txn_hash",inplace = True,axis=1)
-        print(df.head(5))
+        # print(df.head(5))
         # print("vo from cads")
         if(print_result =="y"):
             print(df.head(5))
@@ -261,15 +254,7 @@ def on_message_print_2(client, userdata, message):
             #     print("received data key   :", sym_Key)
     elif(message.topic =="vali_to_veri_multi_file"):
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
-        f=Fernet(sym_Key)
-        mess= (f.decrypt(message.payload))
-        mess=mess.decode()
-        # time_data_from_pharma = time.time()
-        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-            
-        dataFromCADS=open("data/vo_block_logi.csv","w+")
-        dataFromCADS.write(mess)
-        dataFromCADS.close()
+        file_decrypt(sym_Key,message.payload,"data/vo_block_logi.csv")
         df=pd.read_csv("data/vo_block_logi.csv",header = 0)
         # print("vo from logi blockchain")
         # if(print_result =="y"):
@@ -283,11 +268,11 @@ def on_message_print_2(client, userdata, message):
                 # print("verified")
             else:
                 print("not verified")
-        print("vo from logi blockchain no :",len(df))
-        print(df.head(3))
-        print("vo from cads :", len(df_vo_cads))
-        print(df_vo_cads.head(3))
-        print("verification process is complete")
+        # print("vo from logi blockchain no :",len(df))
+        # print(df.head(3))
+        # print("vo from cads :", len(df_vo_cads))
+        # print(df_vo_cads.head(3))
+        print("\nverification process is complete for ", len(df_vo_cads))
 
 
     # multiple record verification dta from Logi validator for pharma blockchain
@@ -301,16 +286,12 @@ def on_message_print_2(client, userdata, message):
             #     print("received data key   :", sym_Key)
     elif(message.topic =="vali_to_veri_multi_p_file"):
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
-        f=Fernet(sym_Key)
-        mess= (f.decrypt(message.payload))
-        mess=mess.decode()
+        file_decrypt(sym_Key,message.payload,"data/vo_block_logi.csv")
+
         # time_data_from_pharma = time.time()
         # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-            
-        dataFromCADS=open("data/vo_block_logi.csv","w+")
-        dataFromCADS.write(mess)
-        dataFromCADS.close()
-        print("vo blockchain received and sent")
+
+        # print("vo blockchain received and sent")
         query_data_result("data/vo_block_logi.csv",pub_remote_verifier,"logi_multi_voBlock_to_pharma_sym_key","logi_multi_voBlock_to_pharma_file",host_remote_query)
 
     elif(message.topic=="logi_NVer_exit"):
@@ -324,7 +305,7 @@ def on_message_print_3(client, userdata, message):
         print("Received request for VO from Pharmaceutical")
         mess,signature = splitTheMessage(message.payload)
         if(verify(pub_remote_verifier,mess,signature)):
-            print(mess)
+            # print(mess)
             cipher_text = encrypt(Cloud_ADS_pub,mess)
             signature = sign(private_key,mess)
             publishResult(cipher_text+b'signature'+signature,"logi_NV_to_CADS_Data_for_pharma_veri",host_cloud_ads_1)
@@ -339,20 +320,9 @@ def on_message_print_3(client, userdata, message):
           
     elif(message.topic =="pharma_multi_veri_to_logiV_file"):
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
-        f=Fernet(sym_Key)
-        mess= (f.decrypt(message.payload))
-        mess=mess.decode()
-        # time_data_from_pharma = time.time()
-        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-        print("received multiple data from pharma for verification")
-        dataFromCADS=open("data/data_for_multi_veri_from_pharma.csv","w+")
-        dataFromCADS.write(mess)
-        dataFromCADS.close()
+        file_decrypt(sym_Key,message.payload,"data/data_for_multi_veri_from_pharma.csv")
         
         query_data_result("data/data_for_multi_veri_from_pharma.csv",Cloud_ADS_pub,"pharma_multi_logiV_to_LogiCADS_sym_key","pharma_multi_logiV_to_LogiCADS_file",host_cloud_ads_1)
-
-    
-    
     
     elif(message.topic=="logi_NVer_exit"):
         client.disconnect()

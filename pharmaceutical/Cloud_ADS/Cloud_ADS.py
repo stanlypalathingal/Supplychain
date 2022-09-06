@@ -128,8 +128,18 @@ def query_data_result(filename,key,topic1,topic2,destinationIp):
     signature = sign(private_key,hex1)
     publishResult(cipher_text+b'signature'+signature,topic1,destinationIp)
     publishResult(fileToSend,topic2,destinationIp)
-    print("sent data to query")
+    # print("sent data to query")
     Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query
+
+def prepareData(query_file):
+    df=pd.DataFrame(query_file)
+    df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
+    df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+
+    # print(df)
+
+    query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
+    clearFiles("data/CADS_temp_data_to_NQ.csv")
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related Start ***********
 # *****************************************************************************************************************************************************
@@ -156,7 +166,8 @@ def on_message_print_1(client, userdata, message):
     if(message.topic == "pharma_Validator_Display_01/encrypted"):
         data_to_DB(message)
     elif(message.topic=="CADS_exit"):
-        print("Exit the Cloud ADS")
+        if(print_result == "y"):
+            print("Exit the Cloud ADS")
         client.disconnect()
 # *****************************************************************************************************************************************************
                                             # ***********  Receiving blockchain Related Data End ***********
@@ -175,7 +186,8 @@ def on_message_print_2(client, userdata, message):
         # print(signature)
         if(verify(Node_verifier_pub,mess,signature)):
             # received_message = decrypt(private_key,message.payload)
-            print("received data to be verified   :", mess)
+            if(print_result == "y"):
+                print("received data to be verified   :", mess)
             hash_value = hashing_details(mess)
             if(print_result=="y"):
                 print(hash_value)
@@ -249,19 +261,21 @@ def on_message_print_2(client, userdata, message):
     elif(message.topic=="pharma_NQ_to_CADS_GeneralData01"):
         mess,signature = splitTheMessage1(message.payload)
         if(verify(Node_query_pub,mess,signature)):
-            print("Received Query request for ",mess)
-            mongo_query_prepare_general={"pro_name":"medicine013"} # kept this value as default
+            if(print_result == "y"):
+                print("Received Query request for ",mess)
+            mongo_query_prepare_general={"uni_pro_id":mess} # kept this value as default
 
             query_file= DisplayData.find(mongo_query_prepare_general)
-            df=pd.DataFrame(query_file)
-            df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
-            df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+            prepareData(query_file)
+            # df=pd.DataFrame(query_file)
+            # df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
+            # df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
 
-            if(print_result == "y"):
-                print(df)
+            # if(print_result == "y"):
+            #     print(df)
 
-            query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
-            clearFiles("data/CADS_temp_data_to_NQ.csv")
+            # query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
+            # clearFiles("data/CADS_temp_data_to_NQ.csv")
 
     # Get the range query of two datetime
     elif(message.topic=="pharma_NQ_to_CADS_Date_range_01"):
@@ -269,19 +283,21 @@ def on_message_print_2(client, userdata, message):
         if(verify(Node_query_pub,mess,signature)):
             dates = mess.split(",")
             starting_date,ending_date = dates[0],dates[1]
-            print("Received Query request for data between ",starting_date, " and ", ending_date)
+            if(print_result == "y"):
+                print("Received Query request for data between ",starting_date, " and ", ending_date)
 
             mongo_query_range_date={"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
             query_file= DisplayData.find(mongo_query_range_date)
-            df=pd.DataFrame(query_file)
-            df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
-            df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+            prepareData(query_file)
+            # df=pd.DataFrame(query_file)
+            # df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
+            # df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
 
-            if(print_result == "y"):
-                print(df)
+            # if(print_result == "y"):
+            #     print(df)
 
-            query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
-            clearFiles("data/CADS_temp_data_to_NQ.csv")
+            # query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
+            # clearFiles("data/CADS_temp_data_to_NQ.csv")
 
     # Get datetime range quey of a particular variable
     elif(message.topic=="pharma_NQ_to_CADS_Date_variable_01"):
@@ -289,19 +305,21 @@ def on_message_print_2(client, userdata, message):
         if(verify(Node_query_pub,mess,signature)):
             dates = mess.split(",")
             starting_date,ending_date,variable = dates[0],dates[1],dates[2]
-            print("Received Query request for data between ",starting_date, " and ", ending_date, " of Medicine  ",variable)
+            if(print_result == "y"):
+                print("Received Query request for data between ",starting_date, " and ", ending_date, " of Medicine  ",variable)
             mongo_query_range_date={"pro_name":variable,"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
 
             query_file= DisplayData.find(mongo_query_range_date)
-            df=pd.DataFrame(query_file)
-            df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
-            df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+            prepareData(query_file)
+            # df=pd.DataFrame(query_file)
+            # df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
+            # df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
 
-            if(print_result == "y"):
-                print(df)
+            # if(print_result == "y"):
+            #     print(df)
 
-            query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
-            clearFiles("data/CADS_temp_data_to_NQ.csv")
+            # query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
+            # clearFiles("data/CADS_temp_data_to_NQ.csv")
 
     # For the benchmarking purposes
     elif(message.topic=="pharma_NQ_to_CADS_benchmark_1"):
@@ -313,18 +331,21 @@ def on_message_print_2(client, userdata, message):
             print("benchmarking for ",no_of_records," records")
             # mongo_query_range_date={"pro_name":variable,"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
             query_file = DisplayData.find({}).limit(no_of_records)
+            prepareData(query_file)
             # query_file= DisplayData.find(mongo_query)
-            df=pd.DataFrame(query_file)
-            df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
-            df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
+            # df=pd.DataFrame(query_file)
+            # df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
+            # df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
 
-            if(print_result == "y"):
-                print(df)
+            # if(print_result == "y"):
+            #     print(df)
 
-            query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
-            clearFiles("data/CADS_temp_data_to_NQ.csv")
+            # query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
+            # clearFiles("data/CADS_temp_data_to_NQ.csv")
+    
     elif(message.topic=="CADS_exit"):
-        print("Exit the Cloud ADS")
+        if(print_result == "y"):
+            print("Exit the Cloud ADS")
         client.disconnect()
 # *****************************************************************************************************************************************************
                                             # *********** Simple query Related End ***********

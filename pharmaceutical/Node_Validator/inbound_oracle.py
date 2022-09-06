@@ -9,7 +9,7 @@ PORT = 1883
 # Load the abi file
 with open('oracle.json') as f:
     abi=json.load(f)
-    print("ABI loaded")
+    # print("ABI loaded")
 
 # Load the json file with walle addresses
 with open('../config.json') as f:
@@ -54,14 +54,6 @@ def push_data(x,print_result):
         print("block Number :",tx_receipt["blockNumber"])
 
     return txn_dict["data"],tx_receipt["transactionHash"].hex(),tx_receipt["blockNumber"],tx_receipt["blockHash"].hex()
-    # count = 0
-    # while tx_receipt is None and (count<30):
-    #     time.sleep(10)
-    #     tx_receipt= w3.eth.getTransactionReceipt(result)
-    #     return(tx_receipt)
-    # if tx_receipt is None:
-    #     tx_receipt ="failed"
-    #     return(tx_receipt)
 
 def verification_object(txn_hash,print_result):
     # print(txn_hash)

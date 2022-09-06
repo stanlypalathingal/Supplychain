@@ -146,6 +146,14 @@ def query_data_result(filename,pubKey,topic1,topic2,destinationIp):
 # 	f = open(file, "w")
 # 	f.truncate()
 # 	f.close()
+def file_decrypt(sym_key,message,filename):
+    f=Fernet(sym_key)
+    mess= (f.decrypt(message))
+    mess=mess.decode()
+    
+    dataFromCADS=open(filename,"w+")
+    dataFromCADS.write(mess)
+    dataFromCADS.close()
 # *****************************************************************************************************************************************************
                                                 # *********** Cryptography Related End ***********
 # *****************************************************************************************************************************************************
@@ -203,7 +211,7 @@ def on_message_print_2(client, userdata, message):
             # print(mess)
             if(print_result == "y"):
                 print(mess)
-            print("received request for VO")
+                print("received request for VO")
             on_chain_data,block_hash_validator,block_no_validator = verification_object(mess,print_result)
             sending_hash1 = on_chain_data+","+str(block_no_validator)+","+block_hash_validator
             cipher_text1 = encrypt(Node_verifier_pub,sending_hash1)
@@ -223,17 +231,10 @@ def on_message_print_2(client, userdata, message):
             #     print("received data to be verified   :", sym_Key)
     elif(message.topic =="logi_veri_multi_txn_hash_file"):
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
-        f=Fernet(sym_Key)
-        mess= (f.decrypt(message.payload))
-        mess=mess.decode()
-        # time_data_from_pharma = time.time()
-        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-            
-        dataFromCADS=open("data/vo_tx_hash.csv","w+")
-        dataFromCADS.write(mess)
-        dataFromCADS.close()
+        file_decrypt(sym_Key,message.payload,"data/vo_tx_hash.csv")
+        
         df=pd.read_csv("data/vo_tx_hash.csv",header=0)
-        print("received data for multiple_VO")
+        # print("received data for multiple_VO")
         # print(df)
         vo_blockchain= []
         for x in range(0,len(df)):
@@ -265,17 +266,10 @@ def on_message_print_2(client, userdata, message):
 
     elif(message.topic =="logi_veri_multi_txn_hash_p_file"):
         # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
-        f=Fernet(sym_Key)
-        mess= (f.decrypt(message.payload))
-        mess=mess.decode()
-        # time_data_from_pharma = time.time()
-        # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-            
-        dataFromCADS=open("data/vo_tx_hash.csv","w+")
-        dataFromCADS.write(mess)
-        dataFromCADS.close()
+        file_decrypt(sym_Key,message.payload,"data/vo_tx_hash.csv")
+        
         df=pd.read_csv("data/vo_tx_hash.csv",header = 0)
-        print("received data for multiple_VO")
+        # print("received data for multiple_VO")
         # print(df)
         vo_blockchain= []
         for x in range(0,len(df)):
