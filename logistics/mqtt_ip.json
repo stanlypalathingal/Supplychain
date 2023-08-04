@@ -2,7 +2,9 @@
 	"local":"127.0.0.1",
 	"validator_1" :"127.0.0.1",
 	"cloud_ads_1":"127.0.0.1",
+	"cloud_ads_2":"127.0.0.1",
 	"host_veri_and_query_1": "127.0.0.1",
-	"host_veri_and_query_2": "10.56.215.123"
+	"host_veri_and_query_2": "127.0.0.1",
+	"host_query":"127.0.0.1"
 }
 

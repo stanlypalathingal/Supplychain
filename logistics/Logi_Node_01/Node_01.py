@@ -14,6 +14,8 @@ with open('../mqtt_ip.json') as f:
 host_local=ip["local"]
 PORT = 1883
 
+print_result =input("print the result  y/n   ")
+
 df = pd.read_csv("data/logistics.csv",delimiter=",", header=0)
 # df['pro_mfg_date'] = pd.to_datetime(df['pro_mfg_date'])
 # df['pro_exp_date'] = pd.to_datetime(df['pro_exp_date'])
@@ -76,7 +78,8 @@ def prepareForPublish1(fileName,key,topic,delay,drop,HOST):
         row_reader = reader(lines)
         for row in row_reader:
             line = ','.join(row)
-            # print(line)
+            if print_result == "y":
+                print(line)
             cipher_text_1 = encrypt(key,line)
             signature = sign(private_key,line)
             
@@ -99,4 +102,4 @@ def prepareForPublishMessage(data,topic):
 send_data = input("Send data to blockchain - y/n ")
 if(send_data == "y"):
     # prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
-    prepareForPublish1("data/logistics.csv",Node_validator_pub,"logi_dataNode_to_validator",0.25,0,host_local)  # the parameters are file,keytopic,delay,toavoid colum name and ip
+    prepareForPublish1("data/logistics.csv",Node_validator_pub,"logi_dataNode_to_validator",0.5,0,host_local)  # the parameters are file,keytopic,delay,toavoid colum name and ip

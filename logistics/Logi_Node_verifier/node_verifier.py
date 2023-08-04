@@ -52,8 +52,12 @@ with open('data/Node_verifier_pvt.pem', 'r') as f:
     private_key = RSA.importKey(f.read())
 with open('data/Node_verifier_pub.pem', 'r') as f:
     public_key = RSA.importKey(f.read())
-with open('data/Node_Validator_pub.pem', 'r') as f:
-    public_key_Node_Validator = RSA.importKey(f.read())
+# with open('data/Node_Validator_pub.pem', 'r') as f:
+#     public_key_Node_Validator = RSA.importKey(f.read())
+
+with open('data/Node_miner_1_pub.pem', 'r') as f:
+    public_key_Node_Miner = RSA.importKey(f.read())
+
 with open('data/Cloud_ADS_pub.pem', 'r') as f:
     Cloud_ADS_pub = RSA.importKey(f.read())
 
@@ -133,16 +137,16 @@ def askForData():
         encFile("data/verification_file.csv")
         time.sleep(1)
 
-looping=True
-while(looping):
-    option1=input("Verification of Data - y/n :  ")
-    if(option1=="y"):
-        askForData()
-        time.sleep(5)
-    elif(option1=="n"):
-        # looping==False
-        # cipher_text = encrypt(public_key,"exit")
-        # publishResult(cipher_text,"exit")
-        print("exit the subscribe")
-        sys.exit()
+# looping=True
+# while(looping):
+#     option1=input("Verification of Data - y/n :  ")
+#     if(option1=="y"):
+#         askForData()
+#         time.sleep(5)
+#     elif(option1=="n"):
+#         # looping==False
+#         # cipher_text = encrypt(public_key,"exit")
+#         # publishResult(cipher_text,"exit")
+#         print("exit the subscribe")
+#         sys.exit()
         

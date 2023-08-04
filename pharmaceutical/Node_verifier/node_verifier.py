@@ -147,7 +147,7 @@ def askForData():
     elif(option1==str(2)):
         no_records = input("Number of records : ")
         df_temp=pd.read_csv("data/pharmaceutical.csv",header=0)
-        df_temp=df_temp[0:60000]
+        df_temp=df_temp[0:2500]
         df= df_temp.sample(n=int(no_records))
         start_process= time.time()
         df.to_csv("data/verification_file.csv",index=False,mode="w")
@@ -171,16 +171,16 @@ def askForData():
 
     
 
-looping=True
-while(looping):
-    option1=input("\nVerification of Data - y/n :  ")
-    if(option1=="y"):
-        askForData()
-        time.sleep(5)
-    elif(option1=="n"):
-        # looping==False
-        # cipher_text = encrypt(public_key,"exit")
-        # publishResult(cipher_text,"exit")
-        print("exit the subscribe")
-        sys.exit()
+# looping=True
+# while(looping):
+#     option1=input("\nVerification of Data - y/n :  ")
+#     if(option1=="y"):
+#         askForData()
+#         time.sleep(5)
+#     elif(option1=="n"):
+#         # looping==False
+#         # cipher_text = encrypt(public_key,"exit")
+#         # publishResult(cipher_text,"exit")
+#         print("exit the subscribe")
+#         sys.exit()
         

@@ -1,4 +1,5 @@
-# import requests as r
+# this is used to send the data to the validator node
+# this node is considered as the data owner who send data to validators to be stored in the blockchain
 from ctypes import pointer
 import pandas as pd
 import time
@@ -6,96 +7,123 @@ import json
 from csv import reader
 import paho.mqtt.publish as pb
 
-with open('../mqtt_ip.json') as f:
-    ip=json.load(f)
+# information required for running mqtt
+# it is easy to store the different ip address in a json file and load it here
+with open("../mqtt_ip.json") as f:
+    ip = json.load(f)
 # print(config['ip_address'])
-
-host_local=ip["local"]
+host_local = ip["local"]
+host_validator = ip["validator_1"]
 PORT = 1883
 
-df = pd.read_csv("data/pharmaceutical.csv",delimiter=",", header=0)
-# df['pro_mfg_date'] = pd.to_datetime(df['pro_mfg_date'])
-# df['pro_exp_date'] = pd.to_datetime(df['pro_exp_date'])
-# df = pd.read_csv("data/test1.csv",delimiter=",", header=0)
-# print(df.columns)
-# a=list(input("Enter the date fileds, Use comma if there more than 1  ").split(','))
-# for x in range(0,len(a)):
-#     df[a[0]] = pd.to_datetime(df[a[0]],infer_datetime_format=True)
-
+# read the csv file of the dataset.
+# this will be used only to send informtion to the blocckahin.
+# if information is already in the blockchain, then this is not not used in the process
+df = pd.read_csv("data/pharmaceutical.csv", delimiter=",", header=0)
 
 # *****************************************************************************************************************************************************
-                                            # *********** Cryptography Related Start ***********
+# *********** Cryptography Related Start ***********
 # *****************************************************************************************************************************************************
-#pycryptodome for cryptography
+# pycryptodome for cryptography
+# all the processes used asymmetric cryptography
 from Crypto.PublicKey import RSA
 from Crypto.Cipher import PKCS1_v1_5 as Cipher_PKCS1_v1_5
 from Crypto.Hash import SHA1
 from Crypto.Signature import pkcs1_15
-# Load the Keys
-with open('data/Node_01_pvt.pem', 'r') as f:
+
+# Load the Keys for the Node01 which is the data owner
+with open("data/Node_01_pvt.pem", "r") as f:
     private_key = RSA.importKey(f.read())
 
-with open('data/Node_Query_pub.pem', 'r') as f:
-    Node_query_pub = RSA.importKey(f.read())
-
-with open('data/Node_Validator_pub.pem', 'r') as f:
+# this is used to communicate with the validator node
+# used only when the data is sent to the blockchain
+with open("data/Node_Validator_pub.pem", "r") as f:
     Node_validator_pub = RSA.importKey(f.read())
 
-def encrypt(key,data):
+# Load the Keys for the query node.
+# this is ued to communciate with the query node
+with open("data/Node_Query_pub.pem", "r") as f:
+    Node_query_pub = RSA.importKey(f.read())
+
+
+# encrypt and decrypt functions
+def encrypt(key, data):
     cipher = Cipher_PKCS1_v1_5.new(key)
     return cipher.encrypt(data.encode())
 
-def decrypt(key,data):
+
+def decrypt(key, data):
     decipher = Cipher_PKCS1_v1_5.new(key)
     return decipher.decrypt(data, None).decode()
 
-def sign(pvt,message):
+
+def sign(pvt, message):
     digest = SHA1.new()
     digest.update(message.encode())
     signer = pkcs1_15.new(pvt)
     signature = signer.sign(digest)
     return signature
 
-# *****************************************************************************************************************************************************
-                                                # *********** Cryptography Related End ***********
-# *****************************************************************************************************************************************************
 
 # *****************************************************************************************************************************************************
-                                            # *********** MQTT Related Start ***********
+# *********** Cryptography Related End ***********
+# *****************************************************************************************************************************************************
+
+
+# *****************************************************************************************************************************************************
+# *********** MQTT Related Start ***********
 # *****************************************************************************************************************************************************
 # function to publish
-def publishResult(value,publish_topic,HOST):
+def publishResult(value, publish_topic, HOST):
     pb.single(publish_topic, value, 0, False, HOST, PORT)
 
-def prepareForPublish1(fileName,key,topic,delay,drop,HOST):
-    i=drop  # purpose of drop is to avoid sending the column name when sending the data if 0 drop first coulmn
-    with open(fileName,'r') as lines:
+
+# there infomration require some preparetion before sending
+# the data is encrypted and signed before sending
+# it has few inputs
+# fileName: the file which has the data
+#   1. key: the key used to encrypt the data
+#   2. topic: the topic to which the data is sent
+#   3. delay: the delay between sending each data
+#   4. drop: to avoid sending the column name when sending the data if 0 drop first coulmn
+#   5. HOST: the ip address of the validator
+def prepareForPublish1(fileName, key, topic, delay, drop, HOST):
+    i = drop
+    
+    with open(fileName, "r") as lines:
         row_reader = reader(lines)
+        # next(row_reader)
         for row in row_reader:
-            line = ','.join(row)
-            # print(line)
-            cipher_text_1 = encrypt(key,line)
-            signature = sign(private_key,line)
-            
+            # print(row)
+            line = ",".join(row)
+            print(line)
+            cipher_text_1 = encrypt(key, line)
+            signature = sign(private_key, line)
+
             # THis is doen so that the column row won't come here
-            if(i!=0):
-                publishResult(cipher_text_1+b'signature'+signature,topic,HOST)
+            if i != 0:
+                publishResult(cipher_text_1 + b"signature" + signature, topic, HOST)
                 time.sleep(delay)
-            i=1
+            i = 1
 
-def prepareForPublishMessage(data,topic):
-    cipher_text_1 = encrypt(Node_query_pub,data)
-    publishResult(cipher_text_1,topic,host_local)
-    print(topic)
+
+# def prepareForPublishMessage(data,topic):
+#     cipher_text_1 = encrypt(Node_query_pub,data)
+#     publishResult(cipher_text_1,topic,host_local)
+#     print(topic)
 
 # *****************************************************************************************************************************************************
-                                            # *********** MQTT Related End ***********
+# *********** MQTT Related End ***********
 # *****************************************************************************************************************************************************
 
+# ask whether to send the data to the blockchain.
+# if yes, then the data is sent to the blockchain
+# if no, then the data is not sent to the blockchain and do nothing
 send_data = input("Send data to blockchain - y/n ")
-if(send_data == "y"):
-    # prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
+if send_data == "y":
+    # this is for sending the data to the blockchain from a particular point or particular index
+    # this is used to send the data to the blockchain in batches like sending 1000 at first and then start from 1001
     starting_point = input("starting point  ")
     df = df[int(starting_point):]
-    df.to_csv("data/temp_harmaceutical.csv",mode = "w+")
-    prepareForPublish1("data/temp_harmaceutical.csv",Node_validator_pub,"pharma_IoTD01/encrypted",0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
+    df.to_csv("data/temp_harmaceutical.csv",mode = "w+",index=False)
+    prepareForPublish1("data/temp_harmaceutical.csv",Node_validator_pub,"pharma_node01/encrypted",0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
