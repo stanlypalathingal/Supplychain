@@ -145,7 +145,7 @@ def query_data_result(filename, pubKey, topic1, topic2, destinationIp):
     # time_file_encryption = end-start
     # print("time for file encryption is   ", time_file_encryption)
     if print_result == "y":
-        print("sent data to query")
+        print("Miner - sent data to query")
 
 
 # *****************************************************************************************************************************************************

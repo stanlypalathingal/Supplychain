@@ -1,0 +1,10 @@
+{
+  "system1": {
+    "columns": [    ],
+    "primary_keys": [""],
+    "foreign_keys": [""],
+    "query_structure": {
+
+                      }
+  }
+}

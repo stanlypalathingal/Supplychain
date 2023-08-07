@@ -119,7 +119,7 @@ def prepareForPublish1(fileName, key, topic, delay, drop, HOST):
 # ask whether to send the data to the blockchain.
 # if yes, then the data is sent to the blockchain
 # if no, then the data is not sent to the blockchain and do nothing
-send_data = input("Send data to blockchain - y/n ")
+send_data = input("From Node 01 - Send data to blockchain - y/n ")
 if send_data == "y":
     # this is for sending the data to the blockchain from a particular point or particular index
     # this is used to send the data to the blockchain in batches like sending 1000 at first and then start from 1001

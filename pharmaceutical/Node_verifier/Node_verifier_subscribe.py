@@ -13,7 +13,7 @@ time_query_sent = time_from_CADS_1 = time_from_block_1= time_from_CADS_2= time_f
 benchmarking = []
 # df_benchmark = pd.DataFrame()
 # print_result = sys.argv[1]
-print_result =input("print the result  y/n   ")
+print_result =input("verifier - print the result  y/n   ")
 
 # verificaiton global objects 
 on_chain_data_pharma_CADS = on_chain_data_pharma_blockcahin = block_hash_pharma_CADS = block_hash__pharma_blockcahin = on_chain_data_logi_CADS = on_chain_data_logi_blockchain = block_hash_Logi_CADS = block_hash_logi_blockchain = benchmarking_Nver = ""

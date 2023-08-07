@@ -16,7 +16,7 @@ host_cloud_ads_1 = ip["cloud_ads_1"]
 # ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
 PORT = 1883
 
-print_result =input("print the result  y/n   ")
+print_result =input("CADS - print the result  y/n   ")
 
 # *****************************************************************************************************************************************************
                                             # *********** MongoDB Related Start ***********

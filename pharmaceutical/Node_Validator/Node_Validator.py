@@ -28,7 +28,7 @@ PORT = 1883
 
 # at times it is may be required to print the result for verification or demonstration
 # in such situations, the user can enter y to print the result
-print_result = input("print the result  y/n   ")
+print_result = input("validator - print the result  y/n   ")
 
 # *****************************************************************************************************************************************************
 # *********** MongoDB Related Start ***********
