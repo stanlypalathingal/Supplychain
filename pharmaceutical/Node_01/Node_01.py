@@ -5,16 +5,12 @@ import pandas as pd
 import time
 import json
 from csv import reader
-import paho.mqtt.publish as pb
 
-# information required for running mqtt
-# it is easy to store the different ip address in a json file and load it here
+import pika
 with open("../mqtt_ip.json") as f:
-    ip = json.load(f)
-# print(config['ip_address'])
-host_local = ip["local"]
-host_validator = ip["validator_1"]
-PORT = 1883
+    broker = json.load(f)
+host_local = broker["host_local"]
+system = broker["system"]
 
 # read the csv file of the dataset.
 # this will be used only to send informtion to the blocckahin.
@@ -71,11 +67,16 @@ def sign(pvt, message):
 
 
 # *****************************************************************************************************************************************************
-# *********** MQTT Related Start ***********
+# *********** RabbitMQ Related Start ***********
 # *****************************************************************************************************************************************************
 # function to publish
-def publishResult(value, publish_topic, HOST):
-    pb.single(publish_topic, value, 0, False, HOST, PORT)
+def publishResult(message,queue,host):
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host))
+    channel = connection.channel()
+    channel.queue_declare(queue=queue)
+    channel.basic_publish(exchange='', routing_key=queue, body=message)
+    # print("Message sent:", message)
+    connection.close()
 
 
 # there infomration require some preparetion before sending
@@ -87,7 +88,7 @@ def publishResult(value, publish_topic, HOST):
 #   3. delay: the delay between sending each data
 #   4. drop: to avoid sending the column name when sending the data if 0 drop first coulmn
 #   5. HOST: the ip address of the validator
-def prepareForPublish1(fileName, key, topic, delay, drop, HOST):
+def prepareForPublish1(fileName, key, topic, delay, drop, host):
     i = drop
     
     with open(fileName, "r") as lines:
@@ -102,7 +103,7 @@ def prepareForPublish1(fileName, key, topic, delay, drop, HOST):
 
             # THis is doen so that the column row won't come here
             if i != 0:
-                publishResult(cipher_text_1 + b"signature" + signature, topic, HOST)
+                publishResult(cipher_text_1 + b"signature" + signature, topic, host)
                 time.sleep(delay)
             i = 1
 
@@ -113,7 +114,7 @@ def prepareForPublish1(fileName, key, topic, delay, drop, HOST):
 #     print(topic)
 
 # *****************************************************************************************************************************************************
-# *********** MQTT Related End ***********
+# *********** RabbitMQ Related End ***********
 # *****************************************************************************************************************************************************
 
 # ask whether to send the data to the blockchain.
@@ -126,4 +127,4 @@ if send_data == "y":
     starting_point = input("starting point  ")
     df = df[int(starting_point):]
     df.to_csv("data/temp_harmaceutical.csv",mode = "w+",index=False)
-    prepareForPublish1("data/temp_harmaceutical.csv",Node_validator_pub,"pharma_node01/encrypted",0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
+    prepareForPublish1("data/temp_harmaceutical.csv",Node_validator_pub,"node01_to_validator_"+system,0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip

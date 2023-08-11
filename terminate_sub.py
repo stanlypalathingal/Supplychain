@@ -1,37 +1,41 @@
-import paho.mqtt.publish as pb
+import pika
 import json
-PORT = 1883
 
 with open('pharmaceutical/mqtt_ip.json') as f:
-    ip=json.load(f)
-host_local=ip["local"]
-host_validator=ip["validator_1"]
-host_verifier = {}
-host_verifier['system1'] = ip["host_veri_and_query_1"]
-host_verifier['system2'] = ip["host_verifier_2"]
-host_cloud_ads_1 = ip["cloud_ads_1"]
-host_cloud_ads_2 = ip["cloud_ads_2"]
-host_query = ip["host_query"]
-def publishResult(value,publish_topic,host):
-    pb.single(publish_topic, value, 0, False, host, PORT)
+    broker=json.load(f)
+
+host_local=broker["host_local"]
+host_global=broker["host_global"]
+
+def publishResult(message,queue,host):
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host))
+    channel = connection.channel()
+    channel.queue_declare(queue=queue)
+    channel.basic_publish(exchange='', routing_key=queue, body=message)
+    connection.close()
 
 option =""
 option = input("Do you want to terminate the system 1 (y/n): ")
 
 if option == "y":
 # System 1
-    publishResult("exit the subscribe","CADS_exit",host_cloud_ads_1)            # for cloud ads
-    publishResult("exit the subscribe","NV_exit",host_validator)                # for validator and miner
-    publishResult("exit the subscribe","NVer_exit",host_verifier['system1'])    # for verifier
-    publishResult("exit the subscribe","NQ_exit",host_query)                    # for query
+    publishResult("exit the subscribe","CADS_exit",host_local) 
+    publishResult("exit the subscribe","CADS_exit",host_local)            # for cloud ads
+    publishResult("exit the subscribe","NV_exit",host_local)
+    publishResult("exit the subscribe","NVer_exit",host_local)                 # for validator and miner
+    publishResult("exit the subscribe","NVer_exit",host_global)    # for verifier
+    publishResult("exit the subscribe","NQ_exit",host_global)     
+    publishResult("exit the subscribe","NQ_exit",host_local)                # for query
 else:
     None
 # System 2
 option = input("Do you want to terminate the system 2 (y/n): ")
 if option == "y":
-    publishResult("exit the subscribe","logi_CADS_exit",host_cloud_ads_2)       # for cloud ads
-    publishResult("exit the subscribe","logi_NV_exit",host_validator)           # for validator and miner
-    publishResult("exit the subscribe","logi_NVer_exit",host_verifier['system2'] )  # for verifier
+    publishResult("exit the subscribe","logi_CADS_exit",host_local)       # for cloud ads
+    publishResult("exit the subscribe","logi_CADS_exit",host_local)  
+    publishResult("exit the subscribe","logi_NV_exit",host_local)           # for validator and miner
+    publishResult("exit the subscribe","logi_NVer_exit",host_global)  # for verifier
+    publishResult("exit the subscribe","logi_NVer_exit",host_local)
 
 else:
     None

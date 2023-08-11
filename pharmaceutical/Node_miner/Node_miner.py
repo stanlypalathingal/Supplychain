@@ -3,9 +3,6 @@
 # This node is also responsible for sending the data to the blockchain
 
 import warnings
-import paho.mqtt.subscribe as sub
-import paho.mqtt.publish as pb
-import paho.mqtt.client as mqtt
 from threading import Thread
 import pandas as pd
 from inbound_oracle_miner import *
@@ -14,17 +11,14 @@ import json
 
 warnings.filterwarnings("ignore")
 
-# HOST = sys.argv[1]  # for accepting the ip dynamically
 # Load the json file with ip addresses
+import pika
 with open("../mqtt_ip.json") as f:
-    ip = json.load(f)
-# print(config['ip_address'])
-host_local = ip["local"]
-# host_validator = ip["validator_1"]
-host_verifier = ip["host_veri_and_query_1"]
-# host_cloud_ads_1 = ip["cloud_ads_1"]
-# ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
-PORT = 1883
+    broker = json.load(f)
+
+host_local = broker["host_local"]
+system = broker["system"]
+port = 5672
 
 # at times it is may be required to print the result for verification or demonstration
 # in such situations, the user can enter y to print the result
@@ -149,15 +143,16 @@ def query_data_result(filename, pubKey, topic1, topic2, destinationIp):
 
 
 # *****************************************************************************************************************************************************
-# *********** MQTT Related Start ***********
+# *********** RabbitMQ Related Start ***********
 # *****************************************************************************************************************************************************
 # function to publish
-def publishResult(value, publish_topic, host):
-    # print(HOST)
-    # print(host)
-    host = host
-    pb.single(publish_topic, value, 0, False, host, PORT)
-
+def publishResult(message,queue,host):
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host))
+    channel = connection.channel()
+    channel.queue_declare(queue=queue)
+    channel.basic_publish(exchange='', routing_key=queue, body=message)
+    # print("Message sent:", message)
+    connection.close()
 
 # there infomration require some preparetion before sending
 #  it has a few inputs
@@ -181,42 +176,25 @@ def splitTheMessage(mess):
     return mess, mess1[1]  # first variable is message and second variable is the
 
 
-topic01=  [
-        # "pharma_verifier_to_validator_for_VO",
-           "pharma_veri_multi_txn_hash_sym_key","pharma_veri_multi_txn_hash_file","NV_exit"]
+# topic01=  ["pharma_veri_multi_txn_hash_sym_key","pharma_veri_multi_txn_hash_file","NV_exit"]
 
 
 # this fucntion deals with informations from the verifier node
 # this is used to verify the information. The verifier sends the data and validator retrieve its proof from the blockchain
-def get_vo(client, userdata, message):
+def get_vo(channel, method, properties, message):
     global sym_Key
-    if message.topic == "pharma_verifier_to_validator_for_VO":
-        mess, signature = splitTheMessage(message.payload)
-        if verify_blockchain(Node_verifier_pub, mess, signature):
-            if print_result == "y":
-                print(mess)
-                print("received request for VO")
-            on_chain_data,block_hash_validator,block_no_validator = verification_object(mess,print_result) # this is the function to retrieve the proof from the blockchain
-            sending_hash1 = on_chain_data+","+str(block_no_validator)+","+block_hash_validator
-            cipher_text1 = encrypt(Node_verifier_pub,sending_hash1)
-            signature = sign(private_key,sending_hash1)
-            publishResult(cipher_text1+ b'signature'+signature,"pharma_validator_to_verifier_with_VO",host_verifier)
-
-    # Request for multiple verification objects
-    # there are situations where the verifier needs to verify multiple records. Fr the communication purposes they are sent as encrypted file
-    # the below conditions get the sysmetric key used to encrypt the file
-    elif message.topic == "pharma_veri_multi_txn_hash_sym_key":
-        mess, signature = splitTheMessage(message.payload)
+    if method.routing_key== "verifier_to_miner_multi_txn_hash_sym_key_"+system:
+        mess, signature = splitTheMessage(message)
         # print(mess)
         if verify_blockchain(Node_verifier_pub, mess, signature):
             # print(mess)
             sym_Key = bytes.fromhex(mess)
             # print(sym_Key)
 
-    elif message.topic == "pharma_veri_multi_txn_hash_file":
-        # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
+    elif method.routing_key == "verifier_to_miner_multi_txn_hash_file_"+system:
+        # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message)
         f = Fernet(sym_Key)
-        mess = f.decrypt(message.payload)
+        mess = f.decrypt(message)
         mess = mess.decode()
         # time_data_from_pharma = time.time()
         # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
@@ -241,7 +219,9 @@ def get_vo(client, userdata, message):
         df=pd.DataFrame()
         df = df.append(vo_blockchain,ignore_index=True)
         df.to_csv("data/vo_blockchain_to_logi_veri.csv",mode="w+",index=False)
-        query_data_result("data/vo_blockchain_to_logi_veri.csv",Node_verifier_pub,"p_vali_to_veri_multi_sym_key","p_vali_to_veri_multi_file",host_verifier)
+        query_data_result("data/vo_blockchain_to_logi_veri.csv",Node_verifier_pub,
+                          "miner_to_verifier_sym_key_"+system,
+                          "miner_to_verifier_enc_file_"+system,host_local)
         if(print_result =="y"):
             print(df)
 
@@ -249,21 +229,26 @@ def get_vo(client, userdata, message):
         df = pd.DataFrame()
         # clearFiles()
 
-    elif message.topic == "NV_exit":
-        if print_result == "y":
-            print("Exit the Validator")
-        client.disconnect()
+    elif method.routing_key == "NV_exit":
+        print("Exit the Miner  "+system)
+        channel.stop_consuming()
 
 
-def subscribe_thread_1(topic, host1, PORT):
-    # print("subscribing to topic", topic)
-    sub.callback(get_vo, topic, hostname=host1, port=PORT)
+def subscribe_thread_1(queue01, host, port):
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host=host, port=port))
+    channel = connection.channel()
+    for queue_name in queue01:
+        channel.queue_declare(queue=queue_name)
+        channel.basic_consume(queue=queue_name,
+                              on_message_callback=get_vo,
+                              auto_ack=True)
 
+    # Start consuming messages from the queue
+    channel.basic_consume(queue=queue_name,on_message_callback=get_vo,auto_ack=True)
+    channel.start_consuming()
 
-# def subscribe_thread_2(topic, host2, PORT):
-#     sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
-
-subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_verifier,PORT,)) # Lister from the verifiers
+queue01=  ["verifier_to_miner_multi_txn_hash_sym_key_"+system,"verifier_to_miner_multi_txn_hash_file_"+system ,"NV_exit"]
+subscribe1 = Thread(target=subscribe_thread_1,args=(queue01,host_local,port)) # Lister from the verifiers
 
 subscribe1.start()
 subscribe1.join()

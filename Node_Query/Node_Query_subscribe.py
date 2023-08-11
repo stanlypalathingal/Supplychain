@@ -6,24 +6,11 @@ import warnings
 warnings.filterwarnings("ignore")
 
 from datetime import datetime
-import csv
 import pandas as pd
-import paho.mqtt.publish as pb
-import paho.mqtt.subscribe as sub
 from threading import Thread
 import json
 
 import time
-with open('mqtt_ip.json') as f:
-    ip=json.load(f)
-# print(config['ip_address'])
-host_local=ip["local"]
-host_validator=ip["validator_1"]
-host_verifier_1 = ip["host_veri_and_query_1"]
-host_verifier_2 = ip["host_verifier_2"]
-host_cloud_ads_1 = ip["cloud_ads_1"]
-# ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
-PORT = 1883
 
 df_pharma_data = pd.DataFrame()
 df_logi_data = pd.DataFrame()
@@ -54,36 +41,12 @@ with open('data/Node_Query_pvt.pem', 'r') as f:
     private_key = RSA.importKey(f.read())
 with open('data/Node_Query_pub.pem', 'r') as f:
     public_key = RSA.importKey(f.read())
-# with open('data/Node_Validator_pub.pem', 'r') as f:
-#     Node_validator_pub = RSA.importKey(f.read())
-# with open('data/Node_01_pub.pem', 'r') as f:
-#     Node_01_pub = RSA.importKey(f.read())
-# with open('data/Node_02_pub.pem', 'r') as f:
-#     Node_02_pub = RSA.importKey(f.read())
-# with open('data/Node_03_pub.pem', 'r') as f:
-#     Node_03_pub = RSA.importKey(f.read())
-
-
-# with open('data/Cloud_ADS_pub.pem', 'r') as f:
-#     Cloud_ADS_pub = RSA.importKey(f.read())
-
-# # load the public key of the verifiers
-# with open('data/Node_verifier_pub.pem', 'r') as f:
-#     Node_verifier_pub = RSA.importKey(f.read())
-
-
 
 def load_public_key(file_path):
     with open(file_path, 'r') as f:
         return RSA.importKey(f.read())
 
-Node_verifier_pub = {}
-# # Load the public key for system1
-# Node_verifier_pub['system1'] = load_public_key('data/Node_verifier_pub.pem')
-
-# # Load the public key for system2
-# Node_verifier_pub['system2'] = load_public_key('data/Node_verifier_2_pub.pem')
-
+Node_verifier_pub = {} # stores the public key of other entities
 
 general_query_topics = ["verifier_to_query_symKey_","verifier_to_query_encFile_","vo_NQ_sym_key_","vo_NQ_hash_file_"]
 query_topics =[]
@@ -92,9 +55,9 @@ with open("merged_1.json", "r") as f:
 
 system = list(metadata.keys())
 for i in range(len(system)):
-    # print(systems[i])
+    print("\nsubscribing to ",system[i])
     for j in range(len(general_query_topics)):
-        print(general_query_topics[j]+system[i])
+        # print(general_query_topics[j]+system[i])
         Node_verifier_pub[system[i]] = load_public_key('data/Node_verifier_pub_'+system[i]+'.pem')
         query_topics.append(general_query_topics[j]+system[i])
 query_topics.append("NQ_exit")
@@ -149,27 +112,6 @@ def clearFiles(file):
 	f.truncate()
 	f.close()
 clearFiles("data/query_result_from_CADS.csv")
-
-# Encrypting files
-# there may be isntances when information from another node required for verification. 
-# this asks for that information from other entities
-# def query_data_result(filename):
-#     global time_pharma_to_logi
-#     f=open(filename)
-#     file=f.read()
-#     byteFile= bytes(file,"utf-8")
-#     symKey=Fernet.generate_key() # generate symmetric key
-#     hex1=symKey.hex()
-#     # print(symKey)
-#     f=Fernet(symKey)
-#     fileToSend = f.encrypt(byteFile)
-#     cipher_text = encrypt(Node_verifier_pub,hex1)
-#     signature = sign(private_key,hex1)
-#     publishResult(cipher_text+b'signature'+signature,"pharma_NQ_to_logi_CADS_symKey",host_local)
-#     # print("send key")
-#     publishResult(fileToSend,"pharma_NQ_to_logi_CADS_encFile",host_local)
-#     time_pharma_to_logi= time.time()
-    # print("sent file to query")
 
 def splitTheMessage(mess):
     mess1=mess.split(b'signature')
@@ -274,180 +216,44 @@ def merge_data():
     
     df=pd.DataFrame()
 
-
-
-
-
-
-
 # *****************************************************************************************************************************************************
-                                            # *********** MQTT Related Start ***********
+                                            # *********** RabbitMQ Related Start ***********
 # *****************************************************************************************************************************************************
-# function to publish
-def publishResult(value,publish_topic,host):
-    pb.single(publish_topic, value, 0, False, host, PORT)
+import pika
+with open('mqtt_ip.json') as f:
+    broker=json.load(f)
+host_global = broker["host_global"]
+host_local = broker["host_local"]
+port = 5672
 
-# Queues
-# phrama_CADS_to_NQ_GeneralData01_queue = queue.Queue()
-# process_status =True
+def publishResult(message,queue,host):
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host))
+    channel = connection.channel()
+    channel.queue_declare(queue=queue)
+    channel.basic_publish(exchange='', routing_key=queue, body=message)
+    connection.close()
 
-# def on_message_print_1(client, userdata, message):
-#     global list_pharma_data,df_pharma_data, sym_Key, time_results_received,time_query_sent
-#     # if(message.topic in ["pharma_CADS_to_NQ_GeneralData01", "pharma_CADS_to_NQ_Range_date01", "verifier_to_query_symKey", "verifier_to_query_encFile"]):
-#     #     topic = message[1]
-#     #     payload = message[0]
-#     system = "system1"
-#     if message.topic == "verifier_to_query_encFile_"+system:
-#         time_from_CADS= time.time()
-#         file_decrypt(sym_Key,message.payload,"data/query_result_from_veri.csv")
-#         df_pharma_data=pd.read_csv("data/query_result_from_veri.csv",header=0)
-#         if(len(df_pharma_data)>0):
-#             # print("received encrypted file from verifier")
-#             print(df_pharma_data)
-#         clearFiles("data/query_result_from_CADS.csv")
-        
-#         print("process ended at time =  ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-#         time_results_received = time.time()
-#         print("total time taken 1 = ",time_results_received-time_query_sent)
-            
-#             # print("\nreceived data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
-#         hash_verify()
-#     elif message.topic == "verifier_to_query_symKey_"+system:
-#         # print("received sym key from CADS")
-#         mess,signature = splitTheMessage(message.payload)
-#         if(verify(Node_verifier_pub,mess,signature)):
-#             sym_Key= bytes.fromhex(mess)
-#             # print("sym key verified ", sym_Key)
-    
-#     elif message.topic == "vo_NQ_hash_file_"+system:
-#         time_from_CADS= time.time()
-#         file_decrypt(sym_Key,message.payload,"data/query_result_from_veri.csv")
-#         df_pharma_data=pd.read_csv("data/query_result_from_veri.csv",header=0)
-#         if(len(df_pharma_data)>0):
-#             # print("received encrypted file from verifier")
-#             print(df_pharma_data)
-#         clearFiles("data/query_result_from_CADS.csv")
-#         # print("process ended at time =  ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-#         time_results_received = time.time()
-#         print("total time taken 2 = ",time_results_received-time_query_sent)
-            
-#             # print("\nreceived data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
-#         # hash_verify()
-#     elif message.topic == "vo_NQ_sym_key_"+system:
-#         # print("received sym key from CADS")
-#         mess,signature = splitTheMessage(message.payload)
-#         if(verify(Node_verifier_pub,mess,signature)):
-#             sym_Key= bytes.fromhex(mess)
-#             # print("sym key verified ", sym_Key)
-
-
-
-#         # phrama_CADS_to_NQ_GeneralData01_queue.put((message.payload, message.topic))
-
-
-
-#     elif(message.topic=="NQ_exit"):
-#         print("exit the query")
-#         client.disconnect()
 
 # for setting time
-def on_message_print_2(client, userdata, message):
+def on_message_print_1(channel, method,properties, message):
     global time_query_sent
-    # if(message.topic=="logi_to_pharma_NQ_symKey"):
-    #     phrama_CADS_to_NQ_GeneralData01_queue.put((message.payload, message.topic))
-    # elif(message.topic=="logi_to_pharma_NQ_encFile"):
-    #     phrama_CADS_to_NQ_GeneralData01_queue.put((message.payload, message.topic))
-    if(message.topic=="NQ_query_sent"):
-        time_query_sent=float((message.payload).decode("utf-8"))
+    if(method.routing_key=="NQ_query_sent"):
+        time_query_sent=float((message).decode("utf-8"))
         # print(time_query_sent)
             
-    elif(message.topic=="NQ_exit"):
+    elif(method.routing_key=="NQ_exit"):
         print("exit the query")
-        # process_status=False
-        # print(process_status)
-        client.disconnect()
-        # process_thread_1()
+        channel.stop_consuming()
 
-# def on_message_print_3(client, userdata, message):
-#     global sym_Key,df_logi_data, time_results_received,time_query_sent
-#     # if(message.topic in ["pharma_CADS_to_NQ_GeneralData01", "pharma_CADS_to_NQ_Range_date01", "verifier_to_query_symKey", "verifier_to_query_encFile"]):
-#     #     topic = message[1]
-#     #     payload = message[0]
-
-#     system = "system2"
-#     if message.topic == "verifier_to_query_encFile_"+system:
-#         time_from_CADS= time.time()
-#         file_decrypt(sym_Key,message.payload,"data/query_result_from_veri_2.csv")
-#         df_logi_data=pd.read_csv("data/query_result_from_veri_2.csv",header=0)
-#         if(len(df_logi_data)>0):
-#             # print("received encrypted file from verifier")
-#             print("printing logistic data")
-#             print(df_logi_data)
-#         clearFiles("data/query_result_from_veri_2.csv")
-#         time_results_received = time.time()
-#         print("total time taken 3 = ",time_results_received-time_query_sent)
-            
-#             # print("\nreceived data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
-#         # hash_verify_logi()
-
-#     elif message.topic == "verifier_to_query_symKey_"+system:
-#         # print("received sym key from verifier 2")
-#         mess,signature = splitTheMessage(message.payload)
-#         if(verify(Node_verifier_pub,mess,signature)):
-#             sym_Key= bytes.fromhex(mess)
-#             # print("sym key verified ", sym_Key)
-    
-
-#     elif message.topic == "vo_NQ_hash_file_"+system:
-#         time_from_CADS= time.time()
-#         file_decrypt(sym_Key,message.payload,"data/query_result_from_veri.csv")
-#         df_pharma_data=pd.read_csv("data/query_result_from_veri.csv",header=0)
-#         if(len(df_pharma_data)>0):
-#             # print("received encrypted file from verifier")
-#             print(df_pharma_data)
-#         clearFiles("data/query_result_from_CADS.csv")
-#         # print("process ended at time =  ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-#         time_results_received = time.time()
-#         print("total time taken 4 = ",time_results_received-time_query_sent)
-            
-#             # print("\nreceived data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
-#         # hash_verify()
-#     elif message.topic == "vo_NQ_sym_key_"+system:
-#         # print("received sym key from CADS")
-#         mess,signature = splitTheMessage(message.payload)
-#         if(verify(Node_verifier_pub,mess,signature)):
-#             sym_Key= bytes.fromhex(mess)
-#             # print("sym key verified ", sym_Key)
-
-#     elif(message.topic=="NQ_exit"):
-#         print("exit the query")
-#         # process_status=False
-#         # print(process_status)
-#         client.disconnect()
-
-# general_query_topics = ["verifier_to_query_symKey_","verifier_to_query_encFile_","vo_NQ_sym_key_","vo_NQ_hash_file_"]
-# query_topics =[]
-# with open("merged_1.json", "r") as f:
-#         metadata = json.load(f)
-
-# systems = list(metadata.keys())
-# for i in range(len(systems)):
-#     # print(systems[i])
-#     for j in range(len(general_query_topics)):
-#         print(general_query_topics[j]+systems[i])
-#         query_topics.append(general_query_topics[j]+systems[i])
-
-# print(query_topics)
-
-def on_message_print_4(client, userdata, message):
+def on_message_print_2(channel, method,properties, message):
     global sym_Key,df_logi_data, time_results_received,time_query_sent
 
     # system = ['system1', 'system2']
     for i in range(len(system)):
         # print(system[i])
-        if message.topic == "verifier_to_query_encFile_"+system[i]:
+        if method.routing_key == "verifier_to_query_encFile_"+system[i]:
             time_from_CADS= time.time()
-            file_decrypt(sym_Key,message.payload,"data/files/query_result_from_"+system[i]+".csv")
+            file_decrypt(sym_Key,message,"data/files/query_result_from_"+system[i]+".csv")
             df_logi_data=pd.read_csv("data/files/query_result_from_"+system[i]+".csv",header=0)
             if(len(df_logi_data)>0):
                 # print("received encrypted file from verifier")
@@ -457,17 +263,17 @@ def on_message_print_4(client, userdata, message):
             time_results_received = time.time()
             print("total time taken "+system[i]+"  = ",time_results_received-time_query_sent)
 
-        elif message.topic == "verifier_to_query_symKey_"+system[i]:
+        elif method.routing_key == "verifier_to_query_symKey_"+system[i]:
             # print("received sym key from verifier 2")
-            mess,signature = splitTheMessage(message.payload)
+            mess,signature = splitTheMessage(message)
             if(verify(Node_verifier_pub[system[i]],mess,signature)):
                 sym_Key= bytes.fromhex(mess)
                 # print("sym key verified ", sym_Key)
         
 
-        elif message.topic == "vo_NQ_hash_file_"+system[i]:
+        elif method.routing_key == "vo_NQ_hash_file_"+system[i]:
             time_from_CADS= time.time()
-            file_decrypt(sym_Key,message.payload,"data/files/query_result_from_"+system[i]+".csv")
+            file_decrypt(sym_Key,message,"data/files/query_result_from_"+system[i]+".csv")
             df_pharma_data=pd.read_csv("data/files/query_result_from_"+system[i]+".csv",header=0)
             if(len(df_pharma_data)>0):
                 # print("received encrypted file from verifier")
@@ -479,143 +285,59 @@ def on_message_print_4(client, userdata, message):
                 
                 # print("\nreceived data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
             # hash_verify()
-        elif message.topic == "vo_NQ_sym_key_"+system[i]:
+        elif method.routing_key == "vo_NQ_sym_key_"+system[i]:
             # print("received sym key from CADS")
-            mess,signature = splitTheMessage(message.payload)
+            mess,signature = splitTheMessage(message)
             if(verify(Node_verifier_pub[system[i]],mess,signature)):
                 sym_Key= bytes.fromhex(mess)
                 # print("sym key verified ", sym_Key)
 
-        elif(message.topic=="NQ_exit"):
+        elif(method.routing_key =="NQ_exit"):
             print("exit the query")
-            client.disconnect()
-common_topic = ["verifier_to_query_symKey_","verifier_to_query_encFile_","vo_NQ_sym_key_","vo_NQ_hash_file_"]
+            channel.stop_consuming()
 
-topic01 = [ 
-            # "pharma_CADS_to_NQ_GeneralData01","pharma_CADS_to_NQ_Range_date01","pharma_CADS_to_NQ_Range_variable_01","pharma_CADS_to_NQ/done",
-           "verifier_to_query_symKey_system1","verifier_to_query_encFile_system1","vo_NQ_sym_key_system1","vo_NQ_hash_file_system1","NQ_exit"]
-topic02 = [
-            # "logi_CADS_to_pharma_query_1","logi_CADS_to_pharma_query/done",
-        #    "logi_to_pharma_NQ_symKey","logi_to_pharma_NQ_encFile",
-           "NQ_query_sent","NQ_exit"]
 
-# topic03 = ["verifier_to_query_symKey_system2","verifier_to_query_encFile_system2","vo_NQ_sym_key_system2","vo_NQ_hash_file_system2","NQ_exit"]
+def subscribe_thread_1(queue01,host1,port):
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host=host1, port=port))
+    channel = connection.channel()
+    # Ensure that the queue exists
+    for queue_name in queue01:
+        channel.queue_declare(queue=queue_name)
+        channel.basic_consume(queue=queue_name,
+                              on_message_callback=on_message_print_1,
+                              auto_ack=True)
 
-topic04 = query_topics
+    # Start consuming messages from the queue
+    channel.basic_consume(queue=queue_name,on_message_callback=on_message_print_1,auto_ack=True)
+    channel.start_consuming()
 
-# query_topics = ["verifier_to_query_symKey_system2","verifier_to_query_encFile_system2","vo_NQ_sym_key_system2","vo_NQ_hash_file_system2"]
 
-# def subscribe_thread_1(topic,host1,PORT):
-#     sub.callback(on_message_print_1, topic01, hostname=host1, port=PORT)
+def subscribe_thread_2(queue02,host2,port):
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host=host2, port=port))
+    channel = connection.channel()
+    # Ensure that the queue exists
+    for queue_name in queue02:
+        channel.queue_declare(queue=queue_name)
+        channel.basic_consume(queue=queue_name,
+                              on_message_callback=on_message_print_2,
+                              auto_ack=True)
 
-def subscribe_thread_2(topic,host2,PORT):
-    # print(host2)
-    sub.callback(on_message_print_2, topic02, hostname=host2, port=PORT)
+    # Start consuming messages from the queue
+    channel.basic_consume(queue=queue_name,on_message_callback=on_message_print_2,auto_ack=True)
+    channel.start_consuming()
 
-# def subscribe_thread_3(topic,host3,PORT):
-#     sub.callback(on_message_print_3, topic03, hostname=host3, port=PORT)
+queue01 = ["NQ_query_sent","NQ_exit"]
+queue02 = query_topics
 
-def subscribe_thread_4(topic,host3,PORT):
-    sub.callback(on_message_print_4, topic04, hostname=host3, port=PORT)
+subscribe1 = Thread(target=subscribe_thread_1,args=(queue01,host_local,port)) # Listen from the query layer itself for getting time
+subscribe2 = Thread(target=subscribe_thread_2,args=(queue02,host_global,port)) # Common for listening from the verifiers
 
-# def process_thread_1():
-#     global process_status, df_pharma_data,df_logi_data,time_from_CADS,time_logi_data,sym_Key
-#     while process_status:
-#         message = phrama_CADS_to_NQ_GeneralData01_queue.get(block=True)
-#         topic = message[1]
-#         payload = message[0]
-
-#         if topic == "verifier_to_query_encFile":
-#             time_from_CADS= time.time()
-#             f=Fernet(sym_Key)
-#             mess= (f.decrypt(payload))
-#             mess=mess.decode()
-#             dataFromCADS=open("data/query_result_from_CADS.csv","a+")
-#             dataFromCADS.write(mess)
-#             dataFromCADS.close()
-#             df_pharma_data=pd.read_csv("data/query_result_from_CADS.csv",header=0)
-#             if(len(df_pharma_data)>0):
-#                 print("received encrypted file from CADS")
-#                 print(df_pharma_data)
-#             clearFiles("data/query_result_from_CADS.csv")
-            
-#             # print("\nreceived data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
-#             hash_verify()
-#         elif topic == "verifier_to_query_symKey":
-#             # print("received sym key from CADS")
-#             mess,signature = splitTheMessage(payload)
-#             if(verify(Cloud_ADS_pub,mess,signature)):
-#                 sym_Key= bytes.fromhex(mess)
-#                 # print("sym key verified")
-#         elif topic == "logi_to_pharma_NQ_encFile":
-#             f=Fernet(sym_Key)
-#             mess= (f.decrypt(payload))
-#             mess=mess.decode()
-#             # print(mess)
-#             # print(type(mess))
-#             # dataFromCADS=open("data/logi_result_from_logi_CADS.csv","a+")
-#             # dataFromCADS.write(mess)
-#             # dataFromCADS.close()
-
-#             # Create a DataFrame from the string data
-#             # trial_df = pd.read_csv(StringIO(mess))
-#             df_logi_data = pd.read_csv(StringIO(mess))
-
-#             if len(df_logi_data)> 0:
-#                 print("received encrypted file from logi_CADS")
-#                 print(df_logi_data)
-#                 # df_logi_data = trial_df
-#                 # df_logi_data=pd.read_csv("data/logi_result_from_logi_CADS.csv",header=0)
-#                 # print(df_query_data)
-#                 # clearFiles("data/logi_result_from_logi_CADS.csv")
-#                 time_logi_data = time.time()
-
-#                 # print("\nreceived data from logi_CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
-#                 hash_verify_logi()
-#             else:
-#                 print("no content received while searching with the foreign key")
-
-#             # with open("data/logi_result_from_logi_CADS.csv", "r") as file:
-#             #     if file.tell() == 0:
-#             #         print("no content received while searching with the foreign key")
-#             #     else:
-#             #         # Print the file contents
-                    
-#             #         df_logi_data=pd.read_csv("data/logi_result_from_logi_CADS.csv",header=0)
-#             #         print(df_query_data)
-#             #         clearFiles("data/logi_result_from_logi_CADS.csv")
-#             #         time_logi_data = time.time()
-
-#             #         # print("\nreceived data from logi_CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
-#             #         hash_verify_logi()
-#         elif topic == "logi_to_pharma_NQ_symKey":
-#             # print("received key from logi")
-#             mess,signature = splitTheMessage(payload)
-#             if(verify(Cloud_ADS_pub,mess,signature)):
-#                 sym_Key= bytes.fromhex(mess)
-#         # else:
-#             # verify_query_data(payload)    
-
-# subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_verifier_1,PORT,)) # Listen from the verifier 1
-subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_local,PORT,)) # Listen from the query layer itself for getting time
-# subscribe3 = Thread(target=subscribe_thread_3,args=(topic03,host_verifier_2,PORT,)) # Listen from the verifier 2
-subscribe4 = Thread(target=subscribe_thread_4,args=(topic04,host_verifier_2,PORT,)) # Common for listening from the verifiers
-# process1 = Thread(target=process_thread_1)
-
-# subscribe1.start()
+subscribe1.start()
 subscribe2.start()
-# subscribe3.start()
-subscribe4.start()
 
-# process1.start()
-# subscribe1.join()
+subscribe1.join()
 subscribe2.join()
-# subscribe3.join()
-subscribe4.start()
-# process1.join()
-# Subscribe the data
-
 
 # *****************************************************************************************************************************************************
-                                            # *********** MQTT Related End ***********
+                                            # *********** RabbitMQ Related End ***********
 # *****************************************************************************************************************************************************

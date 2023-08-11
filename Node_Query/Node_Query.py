@@ -7,19 +7,6 @@ from datetime import datetime
 from metadata_engine import construct_query, remove_empty_values, remove_duplicates, check_variable_in_metadata
 # Load the json file with walle addresses
 import json
-with open('mqtt_ip.json') as f:
-    ip=json.load(f)
-host_local=ip["local"]
-host_validator=ip["validator_1"]
-# host_verifier_1 = ip["host_veri_and_query_1"]
-# host_verifier_2 = ip["host_verifier_2"]
-host_verifier = {}
-host_verifier['system1'] = ip["host_veri_and_query_1"]
-host_verifier['system2'] = ip["host_verifier_2"]
-host_cloud_ads_1 = ip["cloud_ads_1"]
-
-# ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
-PORT = 1883
 
 class subscribe(Thread):
     def run(self):
@@ -93,9 +80,21 @@ def sign(pvt,message):
                                             # *********** MQTT Related Start ***********
 # *****************************************************************************************************************************************************
 
-# function to 
-def publishResult(value,publish_topic,host):
-    pb.single(publish_topic, value, 0, False, host, PORT)
+import pika
+with open('mqtt_ip.json') as f:
+    broker=json.load(f)
+host_global = broker["host_global"]
+host_local = broker["host_local"]
+# ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
+port = 5672
+
+def publishResult(message,queue,host):
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host))
+    channel = connection.channel()
+    channel.queue_declare(queue=queue)
+    channel.basic_publish(exchange='', routing_key=queue, body=message)
+    # print("Message sent:", message)
+    connection.close()
 
 # *****************************************************************************************************************************************************
                                             # *********** MQTT Related End ***********
@@ -124,7 +123,7 @@ def prepare_for_publish(values,system_name,verification,topic,metadata,host):
     signature = sign(private_key,query)
     publishResult(cipher_text+ b'signature'+signature+b'verification'+verification.encode(),topic + system_name,host)
     # print(topic + system_name,host)
-    publishResult(str(time.time()),"NQ_query_sent",host_local)
+    publishResult(str(time.time()),"NQ_query_sent",host_global)
     print("\nSend specific request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
 
 # it is used to send the query
@@ -137,10 +136,10 @@ def send_query(values,topic,verification=None):
     with open("merged_1.json", "r") as f:
         metadata = json.load(f)
     systems_info = []
-    print("values  ",values)
+    # print("values  ",values)
     systems_info = check_variable_in_metadata(values, metadata)
     systems_info = remove_duplicates(systems_info)
-    print("systems_info  ",systems_info)
+    # print("systems_info  ",systems_info)
     for system_name, is_primary_key, is_foreign_key in systems_info:
         query  ={}
         print("System  :  ", system_name)
@@ -148,19 +147,19 @@ def send_query(values,topic,verification=None):
         if is_primary_key:
             print("Is Primary Key:", is_primary_key)
             print("send to   ", system_name)
-            prepare_for_publish(values,system_name,verification,topic,metadata=metadata,host=host_verifier[system_name])
+            prepare_for_publish(values,system_name,verification,topic,metadata=metadata,host = host_global)
             continue
 
         elif is_foreign_key:
             print("Is Foreign Key:", is_foreign_key)
             print("send to   ", system_name)
-            prepare_for_publish(values,system_name,verification,topic,metadata=metadata,host=host_verifier[system_name])
+            prepare_for_publish(values,system_name,verification,topic,metadata=metadata,host=host_global)
             continue
 
         elif not is_primary_key and not is_foreign_key:
             print("Is neither Primary nor Foreign Key:", is_primary_key, is_foreign_key)
             print("send to   ", system_name)
-            prepare_for_publish(values,system_name,verification,topic,metadata=metadata,host=host_verifier[system_name])
+            prepare_for_publish(values,system_name,verification,topic,metadata=metadata,host=host_global)
             break
 
 # it is used to send the benchmarking query
@@ -173,10 +172,10 @@ def send_query(values,topic,verification=None):
 def benchmarking(no_or_records,option2, system_name, topic):
     cipher_text=encrypt(Node_verifier_pub[system_name],no_or_records)    
     signature = sign(private_key,no_or_records)
-    publishResult(cipher_text+ b'signature'+signature+b'verification'+option2.encode(),topic +system_name,host_verifier[system_name]) 
+    publishResult(cipher_text+ b'signature'+signature+b'verification'+option2.encode(),topic +system_name,host_global) 
     # print(topic + system_name,host_verifier[system_name])
-    publishResult(str(time.time()),"NQ_query_sent",host_local)
-    print("\nSend range and variable request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    publishResult(str(time.time()),"NQ_query_sent",host_global)
+    print("\nSend benchmarking request at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
 
 # the function is used to ask for the options from the user
 # it has no inputs
@@ -200,7 +199,7 @@ def askForOptions():
         unique_id = input("Enter the medicine id  ")
         user_input["uni_pro_id"] = unique_id
         send_query(user_input,"NQ_host_verifier_",verification = option2)
-        publishResult(str(time.time()),"NQ_query_sent",host_local)
+        publishResult(str(time.time()),"NQ_query_sent",host_global)
 
     elif(option1==str(2)):
         access_control = input("provide access id   ")
@@ -210,7 +209,7 @@ def askForOptions():
             # user_input["pro_mfg_date"] = {"$gte": date1, "$lte": date2}
             user_input["pro_mfg_date"] = [ date1, date2]
             send_query(user_input,"NQ_host_verifier_",verification = option2)
-            publishResult(str(time.time()),"NQ_query_sent",host_local)
+            publishResult(str(time.time()),"NQ_query_sent",host_global)
             
         else:
             print("Invalid access id")
@@ -225,7 +224,7 @@ def askForOptions():
 
             send_query(user_input,"NQ_host_verifier_",verification = option2)
 
-            publishResult(str(time.time()),"NQ_query_sent",host_local)
+            publishResult(str(time.time()),"NQ_query_sent",host_global)
         # time.sleep(1)
         else:
             print("Invalid access id")
@@ -241,7 +240,7 @@ def askForOptions():
         logi_id = input("Enter the logi id  ")
         user_input["logi_id"] = logi_id
         send_query(user_input,"NQ_host_verifier_",verification = option2)
-        publishResult(str(time.time()),"NQ_query_sent",host_local)
+        publishResult(str(time.time()),"NQ_query_sent",host_global)
 
 
     elif(option1==str(6)):
@@ -255,7 +254,7 @@ def askForOptions():
             user_input["date_rec"] = [ date1, date2]
 
             send_query(user_input,"NQ_host_verifier_",verification = option2)
-            publishResult(str(time.time()),"NQ_query_sent",host_local)
+            publishResult(str(time.time()),"NQ_query_sent",host_global)
         else:
             print("Invalid access id")
 

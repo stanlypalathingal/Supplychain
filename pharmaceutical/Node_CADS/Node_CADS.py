@@ -4,17 +4,13 @@
 # when the validator get transaction details back from the blockchain, it will send the data to the cloud storage and its local storage
 from threading import *
 import pandas as pd
-import time
 import json
 with open('../mqtt_ip.json') as f:
-    ip=json.load(f)
+    broker=json.load(f)
 # print(config['ip_address'])
-host_local=ip["local"]
-host_validator=ip["validator_1"]
-host_veri_and_query= ip["host_veri_and_query_1"]
-host_cloud_ads_1 = ip["cloud_ads_1"]
-# ip =[host_local,host_cloud_ads_1,host_validator,host_verifier]
-PORT = 1883
+host_local = broker["host_local"]
+system = broker["system"]
+port = 5672
 
 print_result =input("CADS - print the result  y/n   ")
 
@@ -30,7 +26,7 @@ DisplayData = DisplayDB["Pharmaceutical_data"] # mongo table
 
 # the DB is preconfigured with cloumns.
 def data_to_DB(message):
-    mess,hashes,on_chain_data = splitTheMessage(message.payload)
+    mess,hashes,on_chain_data = splitTheMessage(message)
     mess_temp=mess.split(",")
     hash_temp=hashes.split(",")
     mydict={'uni_pro_id':mess_temp[0],'pro_name':mess_temp[1],'pro_mfg_date':mess_temp[2],'pro_exp_date':mess_temp[3], 'plant':mess_temp[4],'prod_country':mess_temp[5],'weight':mess_temp[6],'logi_id':mess_temp[7],'deli_location':mess_temp[8],'hash':mess_temp[9],
@@ -65,9 +61,9 @@ with open('data/Node_storage_pvt.pem', 'r') as f:
 with open('data/Node_verifier_pub.pem', 'r') as f:
     Node_verifier_pub = RSA.importKey(f.read())
 
-# load the public key of the Node_query
-with open('data/Node_Query_pub.pem', 'r') as f:
-    Node_query_pub = RSA.importKey(f.read())
+# # load the public key of the Node_query
+# with open('data/Node_Query_pub.pem', 'r') as f:
+#     Node_query_pub = RSA.importKey(f.read())
 
 #Encryption adn Decryption
 def encrypt(key,data):
@@ -151,9 +147,6 @@ def query_data_result(filename,key,topic1,topic2,destinationIp):
     publishResult(cipher_text+b'signature'+signature,topic1,destinationIp)
     # time.sleep(1)
     publishResult(fileToSend,topic2,destinationIp)
-    # print(fileToSend)
-    # print("sent data to query")
-    # Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NQ_encFile",host_veri_and_query
 
 # the  function prepare the data to be sent to the query node
 # it has one input parameter - the query file
@@ -169,46 +162,38 @@ def prepareData(query_file,verification):
             df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
             df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
             # print(df)
-            query_data_result("data/CADS_temp_data_to_NQ.csv",Node_verifier_pub,"CADS_to_verifier_symKey","CADS_to_verifier_encFile",host_veri_and_query)
+            query_data_result("data/CADS_temp_data_to_NQ.csv",Node_verifier_pub,"CADS_to_verifier_symKey_"+system,"CADS_to_verifier_encFile_"+system,host_local)
             clearFiles("data/CADS_temp_data_to_NQ.csv")
         elif verification.decode() =="y":
             df.drop(["block_hash","block_no","_id"],axis=1,inplace=True)
             df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
             # print(df)
-            query_data_result("data/CADS_temp_data_to_NQ.csv",Node_verifier_pub,"CADS_to_verifier__vo_symKey","CADS_to_verifier_vo_encFile",host_veri_and_query)
+            query_data_result("data/CADS_temp_data_to_NQ.csv",Node_verifier_pub,"CADS_to_verifier__vo_symKey_"+system,"CADS_to_verifier_vo_encFile_"+system,host_local)
             clearFiles("data/CADS_temp_data_to_NQ.csv")
     
 # *****************************************************************************************************************************************************
-                                            # *********** MQTT Related Start ***********
+                                            # *********** RabbitMQ Related Start ***********
 # *****************************************************************************************************************************************************
-import paho.mqtt.subscribe as sub
-import paho.mqtt.publish as pb
-
-# function to publish
-def publishResult(value,publish_topic,host):
-    pb.single(publish_topic, value, 0, False, host, PORT)
-
-
-topic01=["pharma_Validator_NodeCADS/encrypted","CADS_exit"] # for the validator data
-topic02= [
-            # "pharma_NQ_to_CADS_GeneralData01","pharma_NQ_to_CADS_Date_range_01","pharma_NQ_to_CADS_Date_variable_01",
-            # "pharma_verifier_to_storage_for_VO",
-            # "pharma_NQ_to_CADS_benchmark_1",
-            # "pharma_multi_veri_to_cads_symKey","pharma_multi_veri_to_cads_file", 
-            "verifier_1_to_CADS_1","verifier_1_to_CADS_1_benchmarking",
-            "CADS_exit"] # for query data
+import pika
+def publishResult(message,queue,host):
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host))
+    channel = connection.channel()
+    channel.queue_declare(queue=queue)
+    channel.basic_publish(exchange='', routing_key=queue, body=message)
+    # print("Message sent:", message)
+    connection.close()
 
 # *****************************************************************************************************************************************************
                                             # *********** Receiving blockchain Related Data Start ***********
 # *****************************************************************************************************************************************************
-def on_message_print_1(client, userdata, message):
+def on_message_print_1(channel, method,properties, message):
     # print(message)
-    if(message.topic == "pharma_Validator_NodeCADS/encrypted"): 
+    if(method.routing_key == "validator_to_CADS_"+system): 
         data_to_DB(message)
-    elif(message.topic=="CADS_exit"):
+    elif(method.routing_key=="CADS_exit"):
         if(print_result == "y"):
-            print("Exit the Cloud ADS")
-        client.disconnect()
+            print("Exit the Cloud ADS  "+system)
+        channel.stop_consuming()
 # *****************************************************************************************************************************************************
                                             # ***********  Receiving blockchain Related Data End ***********
 # *****************************************************************************************************************************************************\
@@ -223,94 +208,11 @@ def on_message_print_1(client, userdata, message):
 # 2. the data is multiple records
 #  in case of a single record it is a stream of data
 #  in case of multiple records it is an encrypted file for which the file and the key is sent seperately
-def on_message_print_2(client, userdata, message):
+def on_message_print_2(channel, method,properties, message):
     global sym_Key, verification
 
-    #  if the data is a single record
-    # if(message.topic =="pharma_verifier_to_storage_for_VO"):
-    #     # print("123")
-    #     mess,signature = splitTheMessage1(message.payload)
-    #     # print(mess)
-    #     # print(signature)
-    #     if(verify(Node_verifier_pub,mess,signature)):
-    #         # received_message = decrypt(private_key,message.payload)
-    #         if(print_result == "y"):
-    #             print("received data to be verified   :", mess)
-    #         hash_value = hashing_details(mess)
-    #         if(print_result=="y"):
-    #             print(hash_value)
-    #         mongo_query_prepare= {"hash": hash_value}
-
-    #         # Pymongo cursor does not get stored. THis is to check the presentc of value in the DB
-    #         # even assigned, it will point back to the original variable.
-    #         if (len(list(DisplayData.find(mongo_query_prepare)))) ==0:
-    #             cipher_text = encrypt(Node_verifier_pub,"This value or data not present / available ")
-    #             signature = sign(private_key,"This value or data not present / available ")
-    #             print("Value Not present in the DB")
-    #             publishResult(cipher_text+b'signature'+signature,"pharma_storage_to_verifier_No_VO",host_veri_and_query)
-    #         mongo_query_execute=DisplayData.find(mongo_query_prepare)
-    #         for x in mongo_query_execute:
-    #             # print(x)
-    #             if(print_result == "y"):
-    #                 print("On-chain Data     :", x["on_chain_data"])
-    #                 print("Transaction hash  :", x["Txn_hash"])  # return the same result as that of the result variable
-    #                 print("block hash        :", x["block_hash"])
-    #                 print("block Number :",x["block_no"])
-    #                 print("\n")
-    #             # sending_hash = x["Txn_hash"]+","+x["block_no"]+","+x["block_hash"]
-    #             sending_hash = x["on_chain_data"]+","+ x["Txn_hash"]+","+x["block_no"]+","+x["block_hash"]
-    #             cipher_text = encrypt(Node_verifier_pub,sending_hash)
-    #             signature = sign(private_key,sending_hash)
-    #             publishResult(cipher_text+b'signature'+signature,"pharma_storage_to_verifier_VO",host_veri_and_query)
-
-    # # if the data is a file it receives the key here
-    # elif(message.topic =="pharma_multi_veri_to_cads_symKey"):
-    #     mess,signature = splitTheMessage1(message.payload)
-    #     # print(mess)
-    #     if(verify(Node_verifier_pub,mess,signature)):
-    #         # print(mess)
-    #         sym_Key= bytes.fromhex(mess)
-    #         # if(print_result =="y"):
-    #         #     print("received data to be verified   :", logi_veri_sym_key)
-
-    # # if the data is a file it receives the file here
-    # elif(message.topic =="pharma_multi_veri_to_cads_file"):
-    #     # df_logi_dec_data = decFile_verifier(logi_veri_sym_key,message.payload)
-    #     f=Fernet(sym_Key)
-    #     mess= (f.decrypt(message.payload))
-    #     mess=mess.decode()
-    #     # time_data_from_pharma = time.time()
-    #     # print("received data from Pharma at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-            
-    #     dataFromCADS=open("data/logi_multi_veri_data.csv","w+")
-    #     dataFromCADS.write(mess)
-    #     dataFromCADS.close()
-    #     with open("data/logi_multi_veri_data.csv") as file:
-    #         records = [x.strip("\n") for x in file.readlines()]
-    #     hashed = [hashing_details(x) for x in records]
-    #     mongo_query_prepare={ 'hash' : { '$in' : hashed}}
-    #     query_file= DisplayData.find(mongo_query_prepare)
-    #     logi_query_result =pd.DataFrame(query_file)
-    #     logi_query_result.drop(["_id","uni_pro_id","pro_name","pro_mfg_date","pro_exp_date","plant","prod_country","weight","logi_id","deli_location","hash"],axis=1,inplace=True)
-    #     logi_query_result.to_csv("data/vo_cads_pharma.csv",mode="w+",index=False)
-    #     if(print_result =="y"):
-    #         print(logi_query_result)
-        
-    #     query_data_result("data/vo_cads_pharma.csv",Node_verifier_pub,"pharma_cads_multi_veri_sym_key","pharma_cads_multi_veri_file",host_cloud_ads_1)
-
-
-# *****************************************************************************************************************************************************
-                                            # *********** Verification Object Related End ***********
-# *****************************************************************************************************************************************************
-
-# *****************************************************************************************************************************************************
-                                            # *********** Simple query Related Start ***********
-# *****************************************************************************************************************************************************
-    
-    # Get some general data - can manage any query
-    # the input is the query itself
-    if(message.topic=="verifier_1_to_CADS_1"):
-        mess1, verification_status = (message.payload).split(b'verification')
+    if(method.routing_key=="verifier_to_CADS_"+system):
+        mess1, verification_status = (message).split(b'verification')
         mess,signature = splitTheMessage1(mess1)
         if(verify(Node_verifier_pub,mess,signature)):
             if(print_result == "y"):
@@ -323,8 +225,8 @@ def on_message_print_2(client, userdata, message):
     
     # meant for benchmarking purposes
     # the input is number of records to be fetched
-    elif(message.topic=="verifier_1_to_CADS_1_benchmarking"):
-        mess1, verification_status = (message.payload).split(b'verification')
+    elif(method.routing_key == "verifier_to_CADS_benchmarking_"+system):
+        mess1, verification_status = (message).split(b'verification')
         mess,signature = splitTheMessage1(mess1)
         if(verify(Node_verifier_pub,mess,signature)):
             if(print_result == "y"):
@@ -335,111 +237,52 @@ def on_message_print_2(client, userdata, message):
             # mongo_query_range_date={"pro_name":variable,"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
             query_file = DisplayData.find({}).limit(no_of_records)
             prepareData(query_file,verification_status)
-
-
-    # # Get some general data
-    # elif(message.topic=="pharma_NQ_to_CADS_GeneralData01"):
-    #     mess,signature = splitTheMessage1(message.payload)
-    #     if(verify(Node_query_pub,mess,signature)):
-    #         if(print_result == "y"):
-    #             print("Received Query request for ",mess)
-    #         mongo_query_prepare_general={"uni_pro_id":mess} # kept this value as default
-            
-    #         query_file= DisplayData.find(mongo_query_prepare_general)
-    #         prepareData(query_file)
-    #         # df=pd.DataFrame(query_file)
-    #         # df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
-    #         # df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
-
-    #         # if(print_result == "y"):
-    #         #     print(df)
-
-    #         # query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
-    #         # clearFiles("data/CADS_temp_data_to_NQ.csv")
-
-    # # Get the range query of two datetime
-    # elif(message.topic=="pharma_NQ_to_CADS_Date_range_01"):
-    #     mess,signature = splitTheMessage1(message.payload)
-    #     if(verify(Node_query_pub,mess,signature)):
-    #         dates = mess.split(",")
-    #         starting_date,ending_date = dates[0],dates[1]
-    #         if(print_result == "y"):
-    #             print("Received Query request for data between ",starting_date, " and ", ending_date)
-
-    #         mongo_query_range_date={"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
-    #         query_file= DisplayData.find(mongo_query_range_date)
-    #         prepareData(query_file)
-    #         # df=pd.DataFrame(query_file)
-    #         # df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
-    #         # df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
-
-    #         # if(print_result == "y"):
-    #         #     print(df)
-
-    #         # query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
-    #         # clearFiles("data/CADS_temp_data_to_NQ.csv")
-
-    # # Get datetime range quey of a particular variable
-    # elif(message.topic=="pharma_NQ_to_CADS_Date_variable_01"):
-    #     mess,signature = splitTheMessage1(message.payload)
-    #     if(verify(Node_query_pub,mess,signature)):
-    #         dates = mess.split(",")
-    #         starting_date,ending_date,variable = dates[0],dates[1],dates[2]
-    #         if(print_result == "y"):
-    #             print("Received Query request for data between ",starting_date, " and ", ending_date, " of Medicine  ",variable)
-    #         mongo_query_range_date={"pro_name":variable,"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
-
-    #         query_file= DisplayData.find(mongo_query_range_date)
-    #         prepareData(query_file)
-    #         # df=pd.DataFrame(query_file)
-    #         # df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
-    #         # df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
-
-    #         # if(print_result == "y"):
-    #         #     print(df)
-
-    #         # query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
-    #         # clearFiles("data/CADS_temp_data_to_NQ.csv")
-
-    # For the benchmarking purposes
-    # elif(message.topic=="pharma_NQ_to_CADS_benchmark_1"):
-    #     mess,signature = splitTheMessage1(message.payload)
-    #     if(verify(Node_query_pub,mess,signature)):
-    #         # print(mess)
-    #         no_of_records = int(mess)
-    #         # print(type(no_of_records))
-    #         print("benchmarking for ",no_of_records," records")
-    #         # mongo_query_range_date={"pro_name":variable,"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
-    #         query_file = DisplayData.find({}).limit(no_of_records)
-    #         prepareData(query_file)
-    #         # query_file= DisplayData.find(mongo_query)
-    #         # df=pd.DataFrame(query_file)
-    #         # df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
-    #         # df.to_csv("data/CADS_temp_data_to_NQ.csv",mode="a+",index=False)
-
-    #         # if(print_result == "y"):
-    #         #     print(df)
-
-    #         # query_data_result("data/CADS_temp_data_to_NQ.csv",Node_query_pub,"CADS_to_NQ_symKey","CADS_to_NV_encFile",host_veri_and_query)
-    #         # clearFiles("data/CADS_temp_data_to_NQ.csv")
     
-    elif(message.topic=="CADS_exit"):
+    elif(method.routing_key=="CADS_exit"):
         if(print_result == "y"):
-            print("Exit the Cloud ADS")
-        client.disconnect()
+            print("Exit the Cloud ADS  "+system)
+        channel.stop_consuming()
 # *****************************************************************************************************************************************************
                                             # *********** Simple query Related End ***********
 # *****************************************************************************************************************************************************
-def subscribe_thread_1(topic,host1,PORT):
-    sub.callback(on_message_print_1, topic, hostname=host1, port=PORT)
-def subscribe_thread_2(topic,host2,PORT):
-    sub.callback(on_message_print_2, topic, hostname=host2, port=PORT)
 
-subscribe1 = Thread(target=subscribe_thread_1,args=(topic01,host_validator,PORT,)) # Lister from the validator nodes
-subscribe2 = Thread(target=subscribe_thread_2,args=(topic02,host_veri_and_query,PORT,)) # Lister from the query and verify
+queue01=["validator_to_CADS_"+system,"CADS_exit"] # from the validator and verifier node
+queue02= ["verifier_to_CADS_"+system,"verifier_to_CADS_benchmarking_"+system,"CADS_exit"]
+
+def subscribe_thread_1(queue01,host1,port):
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host=host1, port=port))
+    channel = connection.channel()
+
+    # Ensure that the queue exists
+    for queue_name in queue01:
+        channel.queue_declare(queue=queue_name)
+        channel.basic_consume(queue=queue_name,
+                              on_message_callback=on_message_print_1,
+                              auto_ack=True)
+
+    channel.basic_consume(queue=queue_name,on_message_callback=on_message_print_1,auto_ack=True)
+    channel.start_consuming()
+
+def subscribe_thread_2(queue02,host2,port):
+    connection = pika.BlockingConnection(pika.ConnectionParameters(host=host2, port=port))
+    channel = connection.channel()
+
+    # Ensure that the queue exists
+    for queue_name in queue02:
+        channel.queue_declare(queue=queue_name)
+        channel.basic_consume(queue=queue_name,
+                              on_message_callback=on_message_print_2,
+                              auto_ack=True)
+
+    channel.basic_consume(queue=queue_name,on_message_callback=on_message_print_2,auto_ack=True)
+    channel.start_consuming()
+
+subscribe1 = Thread(target=subscribe_thread_1,args=(queue01,host_local,port)) # Lister from the validator nodes
+subscribe2 = Thread(target=subscribe_thread_2,args=(queue02,host_local,port)) # Lister from the validator nodes
 
 subscribe1.start()
 subscribe2.start()
+
 subscribe1.join()
 subscribe2.join()
 
