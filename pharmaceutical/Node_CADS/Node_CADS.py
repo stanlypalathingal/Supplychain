@@ -4,15 +4,18 @@
 # when the validator get transaction details back from the blockchain, it will send the data to the cloud storage and its local storage
 from threading import *
 import pandas as pd
+import time
+import sys
 import json
-with open('../mqtt_ip.json') as f:
+with open('../common_things.json') as f:
     broker=json.load(f)
 # print(config['ip_address'])
 host_local = broker["host_local"]
 system = broker["system"]
+print_result = broker["print_result"]
 port = 5672
 
-print_result =input("CADS - print the result  y/n   ")
+# print_result =input("CADS - print the result  y/n   ")
 
 # *****************************************************************************************************************************************************
                                             # *********** MongoDB Related Start ***********
@@ -21,8 +24,8 @@ from pymongo import MongoClient
 # Mongodb connection
 # client = MongoClient(HOST, 27017) # monog 
 client = MongoClient('localhost', 27017)
-DisplayDB = client["Pharmaceutical"]     #mongo Database
-DisplayData = DisplayDB["Pharmaceutical_data"] # mongo table
+DisplayDB = client["CADS_"+system]     #mongo Database
+DisplayData = DisplayDB["CADS_data_"+system] # mongo table
 
 # the DB is preconfigured with cloumns.
 def data_to_DB(message):
@@ -242,6 +245,8 @@ def on_message_print_2(channel, method,properties, message):
         if(print_result == "y"):
             print("Exit the Cloud ADS  "+system)
         channel.stop_consuming()
+        time.sleep(5)
+        sys.exit()
 # *****************************************************************************************************************************************************
                                             # *********** Simple query Related End ***********
 # *****************************************************************************************************************************************************

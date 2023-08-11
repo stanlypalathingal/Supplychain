@@ -7,7 +7,7 @@ import json
 from csv import reader
 
 import pika
-with open("../mqtt_ip.json") as f:
+with open("../common_things.json") as f:
     broker = json.load(f)
 host_local = broker["host_local"]
 system = broker["system"]
@@ -120,11 +120,22 @@ def prepareForPublish1(fileName, key, topic, delay, drop, host):
 # ask whether to send the data to the blockchain.
 # if yes, then the data is sent to the blockchain
 # if no, then the data is not sent to the blockchain and do nothing
-send_data = input("From Node 01 - Send data to blockchain - y/n ")
-if send_data == "y":
-    # this is for sending the data to the blockchain from a particular point or particular index
-    # this is used to send the data to the blockchain in batches like sending 1000 at first and then start from 1001
-    starting_point = input("starting point  ")
-    df = df[int(starting_point):]
-    df.to_csv("data/temp_harmaceutical.csv",mode = "w+",index=False)
-    prepareForPublish1("data/temp_harmaceutical.csv",Node_validator_pub,"node01_to_validator_"+system,0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
+
+starting_point = 0
+
+df = df[int(starting_point):]
+df.to_csv("data/temp_harmaceutical.csv",mode = "w+",index=False)
+prepareForPublish1("data/temp_harmaceutical.csv",Node_validator_pub,"node01_to_validator_"+system,0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
+
+
+
+# send_data = input("From Node 01 - Send data to blockchain - y/n ")
+# if send_data == "y":
+#     # this is for sending the data to the blockchain from a particular point or particular index
+#     # this is used to send the data to the blockchain in batches like sending 1000 at first and then start from 1001
+#     # starting_point = input("starting point  ")
+#     starting_point = 0
+
+#     df = df[int(starting_point):]
+#     df.to_csv("data/temp_harmaceutical.csv",mode = "w+",index=False)
+#     prepareForPublish1("data/temp_harmaceutical.csv",Node_validator_pub,"node01_to_validator_"+system,0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip

@@ -5,21 +5,20 @@ from threading import Thread
 import pandas as pd
 import json
 from inbound_oracle_miner import *
-
-# HOST = sys.argv[1]  # for accepting the ip dynamically
-# Load the json file with walle addresses
-
+import time
+import sys
 
 # Load the json file with ip addresses
 import pika
-with open("../mqtt_ip.json") as f:
+with open("../common_things.json") as f:
     broker = json.load(f)
 
 host_local = broker["host_local"]
 system = broker["system"]
+print_result = broker["print_result"]
 port = 5672
 
-print_result =input("print the result  y/n   ")
+# print_result =input("print the result  y/n   ")
 
 # *****************************************************************************************************************************************************
                                             # *********** Cryptography Related Start ***********
@@ -182,6 +181,8 @@ def get_vo(channel, method, properties, message):
     elif( method.routing_key =="logi_NV_exit"):
         print("Exit the Miner  "+system)
         channel.stop_consuming()
+        time.sleep(5)
+        sys.exit()
  
 def subscribe_thread_1(queue01, host, port):
     connection = pika.BlockingConnection(pika.ConnectionParameters(host=host, port=port))

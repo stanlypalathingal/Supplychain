@@ -12,7 +12,7 @@ time_from_block_1 = time.time()
 benchmarking = []
 # df_benchmark = pd.DataFrame()
 # print_result = sys.argv[1]
-print_result =input("verifier - print the result  y/n   ")
+# print_result =input("verifier - print the result  y/n   ")
 
 # *****************************************************************************************************************************************************
                                             # *********** Cryptography Related Start ***********
@@ -34,6 +34,14 @@ benchmarking = []
 df_p_cads_data = pd.DataFrame()
 df_p_block_data = pd.DataFrame()
 
+import pika
+with open('../common_things.json') as f:
+    broker=json.load(f)
+host_global = broker["host_global"]
+host_local = broker["host_local"]
+system = broker["system"]
+print_result = broker["print_result"]
+port = 5672
 
 # Load the Keys
 with open('data/Node_verifier_pvt.pem', 'r') as f:
@@ -127,13 +135,6 @@ def file_decrypt(sym_key,message,filename):
 # *****************************************************************************************************************************************************
                                             # *********** RabbitMQ Related Start ***********
 # *****************************************************************************************************************************************************
-import pika
-with open('../mqtt_ip.json') as f:
-    broker=json.load(f)
-host_global = broker["host_global"]
-host_local = broker["host_local"]
-system = broker["system"]
-port = 5672
 
 def publishResult(message,queue,host):
     connection = pika.BlockingConnection(pika.ConnectionParameters(host))
@@ -257,6 +258,7 @@ def on_message_print_2(channel, method,properties, message):
         if(print_result=="y"):
             print("Exit the NVer_exit  "+system)
         channel.stop_consuming()
+        time.sleep(5)
         sys.exit()
 
 

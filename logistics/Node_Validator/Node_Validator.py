@@ -3,7 +3,8 @@ warnings.filterwarnings("ignore")
 
 from threading import Thread
 import pandas as pd
-import csv
+import time
+import sys
 import json
 from inbound_oracle_validator import *
 
@@ -12,14 +13,15 @@ from inbound_oracle_validator import *
 
 # Load the json file with ip addresses
 import pika
-with open("../mqtt_ip.json") as f:
+with open("../common_things.json") as f:
     broker = json.load(f)
 
 host_local = broker["host_local"]
 system = broker["system"]
+print_result = broker["print_result"]
 port = 5672
 
-print_result =input("print the result  y/n   ")
+# print_result =input("print the result  y/n   ")
 
 # *****************************************************************************************************************************************************
                                             # *********** MongoDB Related Start ***********
@@ -28,8 +30,8 @@ from pymongo import MongoClient
 # Mongodb connection
 # client = MongoClient(HOST, 27017) # monog 
 client = MongoClient('localhost', 27017)
-DisplayDB = client["Validator02"]     #mongo Database
-DisplayData = DisplayDB["Onchain_data2"] # mongo table
+DisplayDB = client["Validator_data_"+system]     #mongo Database
+DisplayData = DisplayDB["Onchain_data_"+system] # mongo table
 
 def data_to_DB(message):
     mess_temp=message.split(",")
@@ -151,6 +153,8 @@ def on_message_print_1(channel, method, properties, message):
         if print_result == "y":
             print("Exit the Validator "+system)
         channel.stop_consuming()
+        time.sleep(5)
+        sys.exit()
 
 queue01 = ["node01_to_validator_"+system,"NV_exit"]
 def subscribe_thread_1(queue01,host,port):

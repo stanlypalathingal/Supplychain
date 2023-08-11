@@ -7,22 +7,25 @@ from threading import Thread
 import pandas as pd
 from inbound_oracle_miner import *
 import json
+import time
+import sys
 # from pymongo import MongoClient
 
 warnings.filterwarnings("ignore")
 
 # Load the json file with ip addresses
 import pika
-with open("../mqtt_ip.json") as f:
+with open("../common_things.json") as f:
     broker = json.load(f)
 
 host_local = broker["host_local"]
 system = broker["system"]
+print_result = broker["print_result"]
 port = 5672
 
 # at times it is may be required to print the result for verification or demonstration
 # in such situations, the user can enter y to print the result
-print_result = input("print the result  y/n   ")
+# print_result = input("print the result  y/n   ")
 
 # *****************************************************************************************************************************************************
 # *********** Cryptography Related Start ***********
@@ -232,6 +235,8 @@ def get_vo(channel, method, properties, message):
     elif method.routing_key == "NV_exit":
         print("Exit the Miner  "+system)
         channel.stop_consuming()
+        time.sleep(5)
+        sys.exit()
 
 
 def subscribe_thread_1(queue01, host, port):

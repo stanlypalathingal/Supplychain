@@ -3,6 +3,7 @@ warnings.filterwarnings("ignore")
 
 import json
 import sys
+import time
 import pandas as pd
 import json
 from threading import Thread
@@ -24,7 +25,16 @@ verification_status=""
 df_l_cads_data = pd.DataFrame()
 df_l_block_data = pd.DataFrame()
 
-print_result =input("print the result  y/n   ")
+import pika
+with open('../common_things.json') as f:
+    broker=json.load(f)
+host_global = broker["host_global"]
+host_local = broker["host_local"]
+system = broker["system"]
+print_result = broker["print_result"]
+port = 5672
+
+# print_result =input("print the result  y/n   ")
 
 # Load the Keys
 with open('data/Node_verifier_pvt.pem', 'r') as f:
@@ -126,14 +136,6 @@ def file_decrypt(sym_key,message,filename):
                                             # *********** RabbitMQ Related Start ***********
 # *****************************************************************************************************************************************************
 
-import pika
-with open('../mqtt_ip.json') as f:
-    broker=json.load(f)
-host_global = broker["host_global"]
-host_local = broker["host_local"]
-system = broker["system"]
-port = 5672
-
 def publishResult(message,queue,host):
     connection = pika.BlockingConnection(pika.ConnectionParameters(host))
     channel = connection.channel()
@@ -216,6 +218,8 @@ def on_message_print_1(channel, method,properties, message):
     elif(method.routing_key  == "logi_NVer_exit"):
         channel.stop_consuming()
         print("exit from logi_Verifier  "+system)
+        time.sleep(5)
+        sys.exit()
 
 
 def on_message_print_2(channel, method,properties, message):    

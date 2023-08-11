@@ -1,7 +1,7 @@
 import pika
 import json
 
-with open('pharmaceutical/mqtt_ip.json') as f:
+with open('pharmaceutical/common_things.json') as f:
     broker=json.load(f)
 
 host_local=broker["host_local"]

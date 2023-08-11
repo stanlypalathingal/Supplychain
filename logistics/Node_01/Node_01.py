@@ -5,12 +5,12 @@ import json
 from csv import reader
 
 import pika
-with open("../mqtt_ip.json") as f:
+with open("../common_things.json") as f:
     broker = json.load(f)
 host_local = broker["host_local"]
 system = broker["system"]
-
-print_result =input("print the result  y/n   ")
+print_result = broker["print_result"]
+# print_result =input("print the result  y/n   ")
 
 df = pd.read_csv("data/logistics.csv",delimiter=",", header=0)
 
@@ -91,7 +91,9 @@ def prepareForPublishMessage(data,topic):
                                             # *********** RabbitMQ Related End ***********
 # *****************************************************************************************************************************************************
 
-send_data = input("Send data to blockchain - y/n ")
-if(send_data == "y"):
-    # prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
-    prepareForPublish1("data/logistics.csv",Node_validator_pub,"node01_to_validator_"+system ,0.25,0,host_local)  # the parameters are file,keytopic,delay,toavoid colum name and ip
+prepareForPublish1("data/logistics.csv",Node_validator_pub,"node01_to_validator_"+system ,0.25,0,host_local)  # the parameters are file,keytopic,delay,toavoid colum name and ip
+
+# send_data = input("Send data to blockchain - y/n ")
+# if(send_data == "y"):
+#     # prepareForPublish1("data/iotd.csv",Node_validator_pub,"IoTD01/encrypted")
+#     prepareForPublish1("data/logistics.csv",Node_validator_pub,"node01_to_validator_"+system ,0.25,0,host_local)  # the parameters are file,keytopic,delay,toavoid colum name and ip

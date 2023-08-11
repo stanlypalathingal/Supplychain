@@ -3,17 +3,19 @@ warnings.filterwarnings("ignore")
 
 from threading import *
 import pandas as pd
-# import time
+import time
+import sys
 import json
 
-with open('../mqtt_ip.json') as f:
+with open('../common_things.json') as f:
     broker=json.load(f)
 # print(config['ip_address'])
 host_local = broker["host_local"]
 system = broker["system"]
+print_result = broker["print_result"]
 port = 5672
 
-print_result =input("print the result  y/n   ")
+# print_result =input("print the result  y/n   ")
 
 # Benchmarking data
 # time_data_from_pharma = time_logi_start = time_logi_end = time_file_encryption = time_data_send = time.time()
@@ -24,8 +26,12 @@ from pymongo import MongoClient
 # Mongodb connection
 # client = MongoClient(HOST, 27017) # monog 
 client = MongoClient('localhost', 27017)
-DisplayDB = client["Logistics"]     #mongo Database
-DisplayData = DisplayDB["Logistics_data"] # mongo table
+
+DisplayDB = client["CADS_"+system]     #mongo Database
+DisplayData = DisplayDB["CADS_data_"+system ] # mongo table
+
+# DisplayDB = client["Logistics"]     #mongo Database
+# DisplayData = DisplayDB["Logistics_data" ] # mongo table
 
 def data_to_DB(message):
     mess,hashes,on_chain_data = splitTheMessage(message)
@@ -157,7 +163,7 @@ def prepareData(query_file,verification):
     df=pd.DataFrame(query_file)
     if(len(df.columns)>0):
         if(print_result=="y"):
-            print("number of records are ",len(df))
+            print("cads- number of records are ",len(df))
             print(df)
         if verification.decode()=="n":
             df.drop(["on_chain_data","Txn_hash","block_hash","block_no","_id"],axis=1,inplace=True)
@@ -227,12 +233,15 @@ def on_message_print_2(channel, method,properties, message):
             print("benchmarking for ",no_of_records," records")
             # mongo_query_range_date={"pro_name":variable,"pro_mfg_date":{"$gt":starting_date,"$lte":ending_date}}
             query_file = DisplayData.find({}).limit(no_of_records)
+            print("query file is ",query_file)
             prepareData(query_file,verification_status)
 
     elif(method.routing_key =="logi_CADS_exit"):
          if(print_result == "y"):
             print("Exit the Cloud ADS  "+system)
          channel.stop_consuming()
+         time.sleep(5)
+         sys.exit()
 
 
 queue01=["validator_to_CADS_"+system,"logi_CADS_exit"] # for the validator data
