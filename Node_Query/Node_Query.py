@@ -15,7 +15,7 @@ subs = subscribe()
 subs.start()
 
 # Load the metadata File
-with open("merged_1.json", "r") as f:
+with open("data/merged_1.json", "r") as f:
     metadata = json.load(f)
 # *****************************************************************************************************************************************************
                                             # *********** Cryptography Related Start ***********
@@ -50,8 +50,6 @@ def load_public_key(file_path):
 
 Node_verifier_pub = {}
 
-with open("merged_1.json", "r") as f:
-        metadata = json.load(f)
 
 systems = list(metadata.keys())
 for i in range(len(systems)):
@@ -81,7 +79,7 @@ def sign(pvt,message):
 # *****************************************************************************************************************************************************
 
 import pika
-with open('mqtt_ip.json') as f:
+with open('common_things.json') as f:
     broker=json.load(f)
 host_global = broker["host_global"]
 host_local = broker["host_local"]
@@ -133,7 +131,7 @@ def prepare_for_publish(values,system_name,verification,topic,metadata,host):
     # 2. topic = topic name
     # 3. verification = verification option
 def send_query(values,topic,verification=None):
-    with open("merged_1.json", "r") as f:
+    with open("data/merged_1.json", "r") as f:
         metadata = json.load(f)
     systems_info = []
     # print("values  ",values)
@@ -160,35 +158,38 @@ def send_query(values,topic,verification=None):
             print("Is neither Primary nor Foreign Key:", is_primary_key, is_foreign_key)
             print("send to   ", system_name)
             prepare_for_publish(values,system_name,verification,topic,metadata=metadata,host=host_global)
-            break
+            continue
 
 # it is used to send the benchmarking query
 # it is a general function for all the system
 # it has few inputs
     # 1. no_or_records = number of records to be send
     # 2. option2 = verification option
-    # 3. system_name = system name
+    # 3. system_name = system name which is inititated early (systems[0] = system[1] etc)
     # 4. topic = topic name
-def benchmarking(no_or_records,option2, system_name, topic):
-    cipher_text=encrypt(Node_verifier_pub[system_name],no_or_records)    
-    signature = sign(private_key,no_or_records)
-    publishResult(cipher_text+ b'signature'+signature+b'verification'+option2.encode(),topic +system_name,host_global) 
-    # print(topic + system_name,host_verifier[system_name])
-    publishResult(str(time.time()),"NQ_query_sent",host_global)
-    print("\nSend benchmarking request at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
-
+def benchmarking(no_or_records,option2, no, topic):
+    try:
+        for i in range(no):
+            print("send to   ", systems[i]) 
+            cipher_text=encrypt(Node_verifier_pub[systems[i]],no_or_records)    
+            signature = sign(private_key,no_or_records)
+            publishResult(cipher_text+ b'signature'+signature+b'verification'+option2.encode(),topic +systems[i],host_global) 
+            # print(topic + system_name,host_verifier[system_name])
+            publishResult(str(time.time()),"NQ_query_sent",host_global)
+            print("\nSend benchmarking request to  ",systems[i], "  at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    except:
+        None
+    
 # the function is used to ask for the options from the user
 # it has no inputs
 # it is called from the main function
 def askForOptions():
-    print("1. General data")
-    print("2. Get date range data ")
-    print("3. Get date range query of specific variables ")
-    print("4. Benchmarking ")
-
-    print("5. General data entity 2")
-    print("6. Get date range query of specific variables of entity 2")
-    print("7. Benchmarking of entity 2 ")
+    print("1. General data - pharma ")
+    print("2. Get date range data - pharma ")
+    print("3. Get date range query of specific variables - pharma ")
+    print("4. General data entity - logistics ")
+    print("5. Get date range query of specific variables of entity - logistics ")
+    print("6. Benchmarking of systems")
 
     user_input ={}
     option1 = input("\nEnter the option  ")
@@ -228,22 +229,15 @@ def askForOptions():
         # time.sleep(1)
         else:
             print("Invalid access id")
-    elif(option1==str(4)):
-        access_control = input("provide access id   ")
-        if(access_control == ("sany05")):
-            no_or_records = input("Number of records    : ")
-            benchmarking(no_or_records,option2, "system1", "NQ_host_verifier_benchmarking_")
-        else:
-            print("Invalid access id")
     
-    elif(option1==str(5)):
+    elif(option1==str(4)):
         logi_id = input("Enter the logi id  ")
         user_input["logi_id"] = logi_id
         send_query(user_input,"NQ_host_verifier_",verification = option2)
         publishResult(str(time.time()),"NQ_query_sent",host_global)
 
 
-    elif(option1==str(6)):
+    elif(option1==str(5)):
         access_control = input("provide access id   ")
         if(access_control == ("sany05")):
             date1 = input("Starting date (yyyy-mm-dd) :  ")
@@ -258,15 +252,28 @@ def askForOptions():
         else:
             print("Invalid access id")
 
-    elif(option1==str(7)):
+    elif(option1==str(6)):
         access_control = input("provide access id   ")
         if(access_control == ("sany05")):
+            print("ther are a total of ",len(systems)," systems")
+            no_or_systems = int(input("Number of systems    : "))
             no_or_records = input("Number of records    : ")
-            benchmarking(no_or_records,option2, "system2", "NQ_host_verifier_benchmarking_")
-
-            
+            if(int(no_or_systems) <= len(systems)):
+                benchmarking(no_or_records,option2, no_or_systems, "NQ_host_verifier_benchmarking_")
+            else:
+                print("Invalid number of systems")            
         else:
             print("Invalid access id")
+    
+    # elif(option1==str(7)):
+    #     access_control = input("provide access id   ")
+    #     if(access_control == ("sany05")):
+    #         no_or_records = input("Number of records    : ")
+    #         benchmarking(no_or_records,option2, "system2", "NQ_host_verifier_benchmarking_")
+
+            
+    #     else:
+    #         print("Invalid access id")
 
 looping=True
 while(looping):

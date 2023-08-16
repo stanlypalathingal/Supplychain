@@ -1,0 +1,19 @@
+{
+  "system4": {
+    "columns": [
+      { "name": "logi_id", "type": "string" },
+      { "name": "uni_pro_id", "type": "string" },
+      { "name": "date_rec", "type": "date" },
+      { "name": "date_deli", "type": "date" },
+      { "name": "deli_location", "type": "string" }
+    ],
+    "primary_keys": ["logi_id"],
+    "foreign_keys": ["uni_pro_id"],
+    "query_structure": {
+      "logi_id": "",
+      "uni_pro_id": "",
+      "date_rec": { "$gte": "", "$lte": "" },
+      "date_deli": { "$gte": "", "$lte": "" }
+    }
+  }
+}

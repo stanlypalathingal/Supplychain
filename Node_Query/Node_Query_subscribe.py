@@ -50,7 +50,7 @@ Node_verifier_pub = {} # stores the public key of other entities
 
 general_query_topics = ["verifier_to_query_symKey_","verifier_to_query_encFile_","vo_NQ_sym_key_","vo_NQ_hash_file_"]
 query_topics =[]
-with open("merged_1.json", "r") as f:
+with open("data/merged_1.json", "r") as f:
         metadata = json.load(f)
 
 system = list(metadata.keys())
@@ -111,7 +111,7 @@ def clearFiles(file):
 	f = open(file, "w+")
 	f.truncate()
 	f.close()
-clearFiles("data/query_result_from_CADS.csv")
+# clearFiles("data/query_result_from_CADS.csv")
 
 def splitTheMessage(mess):
     mess1=mess.split(b'signature')
@@ -151,10 +151,10 @@ def hash_verify():
     # print("send data to logi at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])  
     logi_data=pd.DataFrame()
 
-    clearFiles("data/pharma_to_logi_temp_data.csv")
-    clearFiles("data/query_data.csv")
-    clearFiles("data/query_data_hash.csv")
-    clearFiles("data/query_result_from_CADS.csv")
+    # clearFiles("data/pharma_to_logi_temp_data.csv")
+    # clearFiles("data/query_data.csv")
+    # clearFiles("data/query_data_hash.csv")
+    # clearFiles("data/query_result_from_CADS.csv")
 
 # this function does the simple verification. 
 # Checks the data and the hash received are correct or not
@@ -220,7 +220,7 @@ def merge_data():
                                             # *********** RabbitMQ Related Start ***********
 # *****************************************************************************************************************************************************
 import pika
-with open('mqtt_ip.json') as f:
+with open('common_things.json') as f:
     broker=json.load(f)
 host_global = broker["host_global"]
 host_local = broker["host_local"]
@@ -248,7 +248,6 @@ def on_message_print_1(channel, method,properties, message):
 def on_message_print_2(channel, method,properties, message):
     global sym_Key,df_logi_data, time_results_received,time_query_sent
 
-    # system = ['system1', 'system2']
     for i in range(len(system)):
         # print(system[i])
         if method.routing_key == "verifier_to_query_encFile_"+system[i]:
@@ -257,28 +256,31 @@ def on_message_print_2(channel, method,properties, message):
             df_logi_data=pd.read_csv("data/files/query_result_from_"+system[i]+".csv",header=0)
             if(len(df_logi_data)>0):
                 # print("received encrypted file from verifier")
-                print("printing logistic data")
+                print(method.routing_key)
+                print("data received from   "+system[i])
                 print(df_logi_data)
             clearFiles("data/files/query_result_from_"+system[i]+".csv")
             time_results_received = time.time()
             print("total time taken "+system[i]+"  = ",time_results_received-time_query_sent)
 
         elif method.routing_key == "verifier_to_query_symKey_"+system[i]:
-            # print("received sym key from verifier 2")
+            print("sym key received from   "+system[i])
+            print(method.routing_key)
             mess,signature = splitTheMessage(message)
             if(verify(Node_verifier_pub[system[i]],mess,signature)):
                 sym_Key= bytes.fromhex(mess)
-                # print("sym key verified ", sym_Key)
+                print("sym key from ",system[i], sym_Key)
         
 
         elif method.routing_key == "vo_NQ_hash_file_"+system[i]:
             time_from_CADS= time.time()
-            file_decrypt(sym_Key,message,"data/files/query_result_from_"+system[i]+".csv")
-            df_pharma_data=pd.read_csv("data/files/query_result_from_"+system[i]+".csv",header=0)
+            file_decrypt(sym_Key,message,"data/files/vo_query_result_from_"+system[i]+".csv")
+            df_pharma_data=pd.read_csv("data/files/vo_query_result_from_"+system[i]+".csv",header=0)
             if(len(df_pharma_data)>0):
-                # print("received encrypted file from verifier")
+                print("VO received from   "+system[i])
+                print(method.routing_key)
                 print(df_pharma_data)
-            clearFiles("data/files/query_result_from_"+system[i]+".csv")
+            clearFiles("data/files/vo_query_result_from_"+system[i]+".csv")
             # print("process ended at time =  ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
             time_results_received = time.time()
             print("total time taken  "+system[i]+"  = ",time_results_received-time_query_sent)
@@ -286,11 +288,12 @@ def on_message_print_2(channel, method,properties, message):
                 # print("\nreceived data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
             # hash_verify()
         elif method.routing_key == "vo_NQ_sym_key_"+system[i]:
-            # print("received sym key from CADS")
+            print("sym key received from   "+system[i])
+            print(method.routing_key)
             mess,signature = splitTheMessage(message)
             if(verify(Node_verifier_pub[system[i]],mess,signature)):
                 sym_Key= bytes.fromhex(mess)
-                # print("sym key verified ", sym_Key)
+                print("sym key verified ", sym_Key)
 
         elif(method.routing_key =="NQ_exit"):
             print("exit the query")
