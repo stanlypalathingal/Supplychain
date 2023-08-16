@@ -1,55 +1,55 @@
   python Packages Required
 
   ```
-python3 -m pip install paho-mqtt
+python3 -m pip install pika
+python3 -m pip install pycryptodome
+python3 -m pip install fernet
+python3 -m pip install cryptography
 python3 -m pip install pymongo
+
   ```
 
-To work it in differnt system configure the mqtt_ip.json in the three folders. the file contains the differnt ip addresses
-1. Node_Query
-2. System1 (pharmaceutical)
-3. System2 (logistics)
+Arrange the  RabbitMQ configuraitons in one file - common_things.json. It assumes that there are at least two brokers
+1. Global broker - It is used to communicate wtih the query node (query layer)
+2. Local broker - It is used to communicated within the systems. Each system can have their local broker.
 
-Need to start a Ganache which acts as a blockchain. Get teh walletID and private key and palce in the config.json file along with smart contract address
+common_things.json also contain a key called system, whcih is the name of the file. It must be named as **system+number**. For example **system1**, **system2** etc.
+This naming helps to make hte system to act and scale easily.
 
-Currently they are to be started as different services. 
+All the funcitosn are written to get information from here and hence can scale easily.
 
-Condider the following operations 
+Need to start a Ganache which acts as a blockchain. Get the walletID and private key and palce in the config.json file along with smart contract address
 
-1. Adding data.
+Each system can have 3 operaitons 
+1. System for fetching data (Query layer)
+2. Sending data to blockchain and CADS
+3. system for querying the information of individual systems
 
-Open the system1 and open the folder "Node_01" and start.
-```
-python3 Node_01.py
-```
-Open "Node_validator" and start. It connect to the blockchain
-```
-python3 Node_Validator.py
-```
-Open "Node_CADS" and start. It acts as the Cloud Authnticated Data Structures (CADS)
-```
-python3 Node_CADS.py
-```
+## **Starting the Query layer**
 
-"Node_01" is the data owner which send data to "Node_validator" which acts a a full node of blockchain and store the information in the blockcahin. "Node_validator" also send the data to the "Node_CADS"
-
-
-__DO the same in the system2 to get the data__ 
-
-2. Simple verification 
-
-If you have the the data, then you to start three entites. From "Node_Query" start
+open the node_query and start
 ```
 python3 Node_Query.py
 ```
-From both system1 and system2 open 
-Open "Node_CADS" and start. Open "Node_verifier" and start
-```
-python3 Node_CADS.py
-```
-```
-python3 Node_verifier_subscribe.py
-```
-All the commands must be opened in separate terminals 
+It will start the processes for querying, metadata engine, and other related processes.
 
-The inputs for the the query must be entered in the __Node_Query__ portal/terminal
+## **Sending data to blockchain and CADS**
+
+This is meant to send data from data owners to blockchain (validaters). The file is an executable shell program. Change the number depending on the number of systems.
+```
+./nodes_for_data_entry_sys.sh
+``` 
+This does not start the CADS whcih is needed for storing data. Hence the third process is also important
+
+## **system for querying the information of individual systems**
+This start the nodes of CADS, verifier and miner of the systems.  The file is an executable shell program. Change the number depending on the number of systems.
+```
+./nodes_for_query_sys.sh
+```
+
+## **To stop the processes **
+
+To stop all the processes and restart the RabitMQ to clear the ques execute the following one
+```
+./stop_python.sh
+```

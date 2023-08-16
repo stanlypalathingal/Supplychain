@@ -34,6 +34,7 @@ import hashlib
 from cryptography.fernet import Fernet
 
 sym_Key=""
+sym_Key = {}
 # no_of_devices =3    # tells the number of devices to collect data from
 
 # Load the Keys
@@ -252,33 +253,36 @@ def on_message_print_2(channel, method,properties, message):
         # print(system[i])
         if method.routing_key == "verifier_to_query_encFile_"+system[i]:
             time_from_CADS= time.time()
-            file_decrypt(sym_Key,message,"data/files/query_result_from_"+system[i]+".csv")
+            file_decrypt(sym_Key[system[i]],message,"data/files/query_result_from_"+system[i]+".csv")
+            # print("sym key received from   " +system[i], "is ",sym_Key[system[i]])
             df_logi_data=pd.read_csv("data/files/query_result_from_"+system[i]+".csv",header=0)
             if(len(df_logi_data)>0):
                 # print("received encrypted file from verifier")
-                print(method.routing_key)
-                print("data received from   "+system[i])
+                # print(method.routing_key)
+                # print("data received from   "+system[i])
                 print(df_logi_data)
             clearFiles("data/files/query_result_from_"+system[i]+".csv")
             time_results_received = time.time()
             print("total time taken "+system[i]+"  = ",time_results_received-time_query_sent)
 
         elif method.routing_key == "verifier_to_query_symKey_"+system[i]:
-            print("sym key received from   "+system[i])
-            print(method.routing_key)
+            # print("sym key received from   "+system[i])
+            # print(method.routing_key)
             mess,signature = splitTheMessage(message)
             if(verify(Node_verifier_pub[system[i]],mess,signature)):
-                sym_Key= bytes.fromhex(mess)
-                print("sym key from ",system[i], sym_Key)
+                # sym_Key= bytes.fromhex(mess)
+                sym_Key[system[i]] = bytes.fromhex(mess)
+                # print("sym key from ",system[i], sym_Key[system[i]])
         
 
         elif method.routing_key == "vo_NQ_hash_file_"+system[i]:
             time_from_CADS= time.time()
-            file_decrypt(sym_Key,message,"data/files/vo_query_result_from_"+system[i]+".csv")
+            file_decrypt(sym_Key[system[i]],message,"data/files/vo_query_result_from_"+system[i]+".csv")
+            # print("sym key received from   " +system[i], "is ",sym_Key[system[i]])
             df_pharma_data=pd.read_csv("data/files/vo_query_result_from_"+system[i]+".csv",header=0)
             if(len(df_pharma_data)>0):
-                print("VO received from   "+system[i])
-                print(method.routing_key)
+                # print("VO received from   "+system[i])
+                # print(method.routing_key)
                 print(df_pharma_data)
             clearFiles("data/files/vo_query_result_from_"+system[i]+".csv")
             # print("process ended at time =  ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
@@ -288,12 +292,14 @@ def on_message_print_2(channel, method,properties, message):
                 # print("\nreceived data from CADS at ",datetime.now().strftime("%H:%M:%S.%f")[:-3]) 
             # hash_verify()
         elif method.routing_key == "vo_NQ_sym_key_"+system[i]:
-            print("sym key received from   "+system[i])
-            print(method.routing_key)
+            # print("sym key received from   "+system[i])
+            # print(method.routing_key)
             mess,signature = splitTheMessage(message)
             if(verify(Node_verifier_pub[system[i]],mess,signature)):
-                sym_Key= bytes.fromhex(mess)
-                print("sym key verified ", sym_Key)
+                # sym_Key= bytes.fromhex(mess)
+                # print("sym key verified ", sym_Key)
+                sym_Key[system[i]] = bytes.fromhex(mess)
+                # print("sym key from ",system[i], sym_Key[system[i]])
 
         elif(method.routing_key =="NQ_exit"):
             print("exit the query")

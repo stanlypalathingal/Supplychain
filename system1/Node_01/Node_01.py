@@ -15,8 +15,8 @@ system = broker["system"]
 # read the csv file of the dataset.
 # this will be used only to send informtion to the blocckahin.
 # if information is already in the blockchain, then this is not not used in the process
-df = pd.read_csv("data/pharmaceutical.csv", delimiter=",", header=0)
-
+# df = pd.read_csv("../pharmaceutical.csv", delimiter=",", header=0)
+filepath = "../pharmaceutical.csv"
 # *****************************************************************************************************************************************************
 # *********** Cryptography Related Start ***********
 # *****************************************************************************************************************************************************
@@ -121,11 +121,12 @@ def prepareForPublish1(fileName, key, topic, delay, drop, host):
 # if yes, then the data is sent to the blockchain
 # if no, then the data is not sent to the blockchain and do nothing
 
-starting_point = 0
+# starting_point = 0
 
-df = df[int(starting_point):]
-df.to_csv("data/temp_harmaceutical.csv",mode = "w+",index=False)
-prepareForPublish1("data/temp_harmaceutical.csv",Node_validator_pub,"node01_to_validator_"+system,0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
+# df = df[int(starting_point):]
+# df.to_csv("data/temp_harmaceutical.csv",mode = "w+",index=False)
+# prepareForPublish1("data/temp_harmaceutical.csv",Node_validator_pub,"node01_to_validator_"+system,0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
+prepareForPublish1(filepath,Node_validator_pub,"node01_to_validator_"+system,0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
 
 
 
