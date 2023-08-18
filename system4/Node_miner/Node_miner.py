@@ -161,7 +161,7 @@ def get_vo(channel, method, properties, message):
                 print(df.iloc[x].item())
                 # print(x)
             
-            on_chain_data,block_hash_validator,block_no_validator,tx_hash = verification_object(df.iloc[x].item(),print_result)
+            on_chain_data,tx_hash = verification_object(df.iloc[x].item(),print_result)
             my_dict = {"on_chain_data":on_chain_data,"Txn_hash":tx_hash}
             vo_blockchain.append(my_dict)
         df=pd.DataFrame()

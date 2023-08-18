@@ -57,11 +57,18 @@ w3 = Web3(HTTPProvider(config['ip_address']))
 
 def verification_object(txn_hash,print_result):
     # print(txn_hash)
-    vo_data= w3.eth.getTransaction(txn_hash)
+    # vo_data= w3.eth.getTransaction(txn_hash)
     # print(vo_data)
-    if(print_result == "y"):
-        print("Data added in Chain   :",vo_data["input"])
-        print("Transaction hash  :", vo_data["hash"].hex())  # return the same result as that of the result variable
-        print("block hash        :", vo_data["blockHash"].hex())
-        print("block Number :",vo_data["blockNumber"])
-    return vo_data["input"],vo_data["blockHash"].hex(),vo_data["blockNumber"],txn_hash
+    try:
+        vo_data= w3.eth.getTransaction(txn_hash)
+        # print(type(vo_data))
+        if(print_result == "y"):
+            print("Data added in Chain   :",vo_data["input"])
+            print("Transaction hash  :", vo_data["hash"].hex())  # return the same result as that of the result variable
+            # print("block hash        :", vo_data["blockHash"].hex())
+            # print("block Number :",vo_data["blockNumber"])
+        # return vo_data["input"],vo_data["blockHash"].hex(),vo_data["blockNumber"],txn_hash
+        return vo_data["input"],txn_hash
+
+    except:
+        print("Transaction hash not found")

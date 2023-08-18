@@ -9,7 +9,7 @@ pkill -f Ndde_Validator.py
 pkill -f Node_Query.py
 pkill -f metadata_sub.py
 
-brew services restart mosquitto
+# brew services restart mosquitto
 brew services restart rabbitmq
 brew services restart mongodb-community
 

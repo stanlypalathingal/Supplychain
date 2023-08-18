@@ -16,7 +16,7 @@ system = broker["system"]
 # this will be used only to send informtion to the blocckahin.
 # if information is already in the blockchain, then this is not not used in the process
 # df = pd.read_csv("data/pharmaceutical.csv", delimiter=",", header=0)
-filepath = "../pharmaceutical.csv"
+filepath = "../retailer_1.csv"
 
 # *****************************************************************************************************************************************************
 # *********** Cryptography Related Start ***********

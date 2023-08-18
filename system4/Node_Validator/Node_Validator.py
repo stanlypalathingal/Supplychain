@@ -35,7 +35,15 @@ DisplayData = DisplayDB["Onchain_data_"+system] # mongo table
 
 def data_to_DB(message):
     mess_temp=message.split(",")
-    mydict={'logi_id':mess_temp[0],'uni_pro_id':mess_temp[1],'date_rec':mess_temp[2],'date_deli':mess_temp[3], 'deli_location':mess_temp[4],'hash':mess_temp[5]}
+    mydict = {
+        "company_id": mess_temp[0],
+        "uni_pro_id": mess_temp[1],
+        "pro_name": mess_temp[2],
+        "pro_mfg_date": mess_temp[3],
+        "pro_exp_date": mess_temp[4],
+        "pharmacy": mess_temp[5],
+        "hash": mess_temp[6],
+    }
 
     # Insert the data to DB
     DisplayData.insert_one(mydict)
