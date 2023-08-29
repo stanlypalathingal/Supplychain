@@ -1,5 +1,6 @@
 import json
 from threading import Thread
+import subprocess
 import pika
 # from Node_Query_subscribe import *
 from common_functions import decrypt,verify,splitTheMessage,load_public_key
@@ -18,7 +19,7 @@ Node_verifier_pub = {} # stores the public key of other entities
 general_query_topics = ["metadata_update_file_symKey_","metadata_update_file_"]
 # print("subscribing to ",general_query_topics)
 query_topics =[]
-with open("merged_1.json", "r") as f:
+with open("data/merged_1.json", "r") as f:
         metadata = json.load(f)
 
 system = list(metadata.keys())
@@ -53,6 +54,9 @@ def compare_and_append(file1, file2, system,output_file):
     if(list(data1["system"].keys())==list(data2[system].keys())):    
         append_or_update(output_file, data2)
         print("contain all the same keys")
+        restart_path = "./restart_query.sh"
+        subprocess.Popen(["bash", restart_path])
+
     else:
         print("not contain all the same keys")
         print("expected keys   ",list(data1["system"].keys()))
@@ -64,8 +68,8 @@ def append_or_update(file, data_to_append):
             existing_data = json.load(f)
     except FileNotFoundError:
         existing_data = {}
-    print("existing data",existing_data)
-    print("data to append",data_to_append)
+    # print("existing data",existing_data)
+    # print("data to append",data_to_append)
     for key, value in data_to_append.items():
         if key in existing_data:
             existing_data[key].update(value)

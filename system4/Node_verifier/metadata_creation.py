@@ -55,7 +55,7 @@ def create_metadata(dataset, primary_keys=None, foreign_keys=None):
 
 
 # Specify the path to the dataset for chich the metadata is to be generated
-dataset_path = "../logistics.csv"
+dataset_path = "../retailer_2.csv"
 
 # Prompt for primary keys and convert them to a list
 #  this is a manual process and the user has to enter the primary keys

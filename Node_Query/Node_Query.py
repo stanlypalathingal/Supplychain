@@ -14,6 +14,12 @@ class subscribe(Thread):
 subs = subscribe()
 subs.start()
 
+class subscribe(Thread):
+    def run(self):
+        call(["python3", "metadata_sub.py"])
+subs = subscribe()
+subs.start()
+
 # Load the metadata File
 with open("data/merged_1.json", "r") as f:
     metadata = json.load(f)

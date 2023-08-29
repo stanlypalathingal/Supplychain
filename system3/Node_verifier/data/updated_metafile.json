@@ -1,23 +1,20 @@
 {
   "system3": {
     "columns": [
+      { "name": "company_id", "type": "string" },
       { "name": "uni_pro_id", "type": "string" },
       { "name": "pro_name", "type": "string" },
       { "name": "pro_mfg_date", "type": "date" },
       { "name": "pro_exp_date", "type": "date" },
-      { "name": "plant", "type": "string" },
-      { "name": "prod_country", "type": "string" },
-      { "name": "weight", "type": "unknown" },
-      { "name": "logi_id", "type": "string" },
-      { "name": "deli_location", "type": "string" }
+      { "name": "pharmacy", "type": "string" }
     ],
-    "primary_keys": ["uni_pro_id"],
-    "foreign_keys": ["logi_id"],
+    "primary_keys": ["company_id"],
+    "foreign_keys": ["uni_pro_id"],
     "query_structure": {
-                        "uni_pro_id": "",
-                        "pro_name": "",
-                        "logi_id":"",
-                        "pro_mfg_date": { "$gte": "", "$lte": "" }
-                      }
+        "company_id": "",
+        "uni_pro_id": "",
+        "pro_name": "",
+        "pro_mfg_date": { "$gte": "", "$lte": "" }
+      }
   }
 }
