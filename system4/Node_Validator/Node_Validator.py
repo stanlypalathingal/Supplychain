@@ -144,6 +144,7 @@ def on_message_print_1(channel, method, properties, message):
         # print(message)
         if(print_result == "y"):
             print(mess)
+            print("\n")
         if(verify_blockchain(Node01_pub,mess,signature)):
             on_chain_data,txn_data,block_no,block_hash = push_data(hashing_details(mess),print_result)
             sending_message = mess+","+hashing_details(mess)
@@ -156,7 +157,6 @@ def on_message_print_1(channel, method, properties, message):
             
             # sending data to DB
             data_to_DB(sending_message)
-            print("\n")
     elif(method.routing_key =="NV_exit"):
         if print_result == "y":
             print("Exit the Validator "+system)

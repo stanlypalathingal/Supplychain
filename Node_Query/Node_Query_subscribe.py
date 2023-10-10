@@ -262,6 +262,7 @@ def on_message_print_2(channel, method,properties, message):
                 # print("data received from   "+system[i])
                 print(df_logi_data)
             clearFiles("data/files/query_result_from_"+system[i]+".csv")
+            print("process ended at time =  ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
             time_results_received = time.time()
             print("total time taken "+system[i]+"  = ",time_results_received-time_query_sent)
 
@@ -285,7 +286,7 @@ def on_message_print_2(channel, method,properties, message):
                 # print(method.routing_key)
                 print(df_pharma_data)
             clearFiles("data/files/vo_query_result_from_"+system[i]+".csv")
-            # print("process ended at time =  ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+            print("process ended at time =  ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
             time_results_received = time.time()
             print("total time taken  "+system[i]+"  = ",time_results_received-time_query_sent)
                 

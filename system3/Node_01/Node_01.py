@@ -11,6 +11,7 @@ with open("../common_things.json") as f:
     broker = json.load(f)
 host_local = broker["host_local"]
 system = broker["system"]
+print_result = broker["print_result"]
 
 # read the csv file of the dataset.
 # this will be used only to send informtion to the blocckahin.
@@ -98,7 +99,8 @@ def prepareForPublish1(fileName, key, topic, delay, drop, host):
         for row in row_reader:
             # print(row)
             line = ",".join(row)
-            print(line)
+            if print_result == "y":
+                print(line)
             cipher_text_1 = encrypt(key, line)
             signature = sign(private_key, line)
 
@@ -126,7 +128,7 @@ def prepareForPublish1(fileName, key, topic, delay, drop, host):
 
 # df = df[int(starting_point):]
 # df.to_csv("data/temp_harmaceutical.csv",mode = "w+",index=False)
-prepareForPublish1(filepath,Node_validator_pub,"node01_to_validator_"+system,0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
+prepareForPublish1(filepath,Node_validator_pub,"node01_to_validator_"+system,0.10,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
 
 
 

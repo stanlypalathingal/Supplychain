@@ -92,7 +92,7 @@ def prepareForPublish1(fileName,key,topic,delay,drop,host):
                                             # *********** RabbitMQ Related End ***********
 # *****************************************************************************************************************************************************
 
-prepareForPublish1(filepath,Node_validator_pub,"node01_to_validator_"+system ,0.25,0,host_local)  # the parameters are file,keytopic,delay,toavoid colum name and ip
+prepareForPublish1(filepath,Node_validator_pub,"node01_to_validator_"+system ,0.10,0,host_local)  # the parameters are file,keytopic,delay,toavoid colum name and ip
 
 # send_data = input("Send data to blockchain - y/n ")
 # if(send_data == "y"):

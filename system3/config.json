@@ -1,7 +1,7 @@
 {
 	"contract_address" :"0xd9145CCE52D386f254917e481eB44e9943F39138" , 
-	"wallet_private_key" : "3a93b7b518c4ffa4c7938b9b55db2e2aa10ff1da4cea5b4bc319ee2c6cffcd91",
-	"wallet_address" : "0x65eedfF2195199cc4aA22902a7855ddEcDbB6d73",
+	"wallet_private_key" : "ce1059a20c079fdb841927cff442b52723729aa3158ee955bdcbc489f26fa686",
+	"wallet_address" : "0xCdB69EAC6A3821A434063B4594B4Fd5970cFc181",
 	"ip_address" : "http://127.0.0.1:7545",
 	"chainId": 5777
 }

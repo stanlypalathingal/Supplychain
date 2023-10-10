@@ -128,7 +128,7 @@ def prepare_for_publish(values,system_name,verification,topic,metadata,host):
     publishResult(cipher_text+ b'signature'+signature+b'verification'+verification.encode(),topic + system_name,host)
     # print(topic + system_name,host)
     publishResult(str(time.time()),"NQ_query_sent",host_global)
-    print("\nSend specific request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+    
 
 # it is used to send the query
 # it is a general function for all the system
@@ -179,10 +179,11 @@ def benchmarking(no_or_records,option2, no, topic):
             print("send to   ", systems[i]) 
             cipher_text=encrypt(Node_verifier_pub[systems[i]],no_or_records)    
             signature = sign(private_key,no_or_records)
+            print("\nSend benchmarking request to  ",systems[i], "  at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
             publishResult(cipher_text+ b'signature'+signature+b'verification'+option2.encode(),topic +systems[i],host_global) 
             # print(topic + system_name,host_verifier[system_name])
             publishResult(str(time.time()),"NQ_query_sent",host_global)
-            print("\nSend benchmarking request to  ",systems[i], "  at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
+            
     except:
         None
     
@@ -205,6 +206,7 @@ def askForOptions():
     if(option1==str(1)):
         unique_id = input("Enter the medicine id  ")
         user_input["uni_pro_id"] = unique_id
+        print("\nSend specific request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
         send_query(user_input,"NQ_host_verifier_",verification = option2)
         publishResult(str(time.time()),"NQ_query_sent",host_global)
 
@@ -215,6 +217,7 @@ def askForOptions():
             date2 = input("Ending date (yyyy-mm-dd)   :  ")
             # user_input["pro_mfg_date"] = {"$gte": date1, "$lte": date2}
             user_input["pro_mfg_date"] = [ date1, date2]
+            print("\nSend specific request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
             send_query(user_input,"NQ_host_verifier_",verification = option2)
             publishResult(str(time.time()),"NQ_query_sent",host_global)
             
@@ -228,9 +231,8 @@ def askForOptions():
             variable = input("Enter the name of Medicine    :  ")
             user_input["pro_name"] = variable
             user_input["pro_mfg_date"] = [ date1, date2]
-
+            print("\nSend specific request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
             send_query(user_input,"NQ_host_verifier_",verification = option2)
-
             publishResult(str(time.time()),"NQ_query_sent",host_global)
         # time.sleep(1)
         else:
@@ -239,6 +241,7 @@ def askForOptions():
     elif(option1==str(4)):
         logi_id = input("Enter the logi id  ")
         user_input["logi_id"] = logi_id
+        print("\nSend specific request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
         send_query(user_input,"NQ_host_verifier_",verification = option2)
         publishResult(str(time.time()),"NQ_query_sent",host_global)
 
@@ -253,6 +256,7 @@ def askForOptions():
             user_input["logi_id"] = variable
             user_input["date_rec"] = [ date1, date2]
 
+            print("\nSend specific request for data at ",datetime.now().strftime("%H:%M:%S.%f")[:-3])
             send_query(user_input,"NQ_host_verifier_",verification = option2)
             publishResult(str(time.time()),"NQ_query_sent",host_global)
         else:
