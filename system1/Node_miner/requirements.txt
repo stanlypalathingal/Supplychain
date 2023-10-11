@@ -1,0 +1,5 @@
+pandas
+pycrypto
+pika
+cryptography
+web3

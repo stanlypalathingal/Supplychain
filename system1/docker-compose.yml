@@ -1,0 +1,38 @@
+version: "3"
+services:
+  data-owner:
+    build:
+      context: ./Node_01
+      dockerfile: Dockerfile
+    volumes:
+      - ./common_things.json:/common_things.json
+  cads:
+    build:
+      context: ./Node_CADS
+      dockerfile: Dockerfile
+    volumes:
+      - ./common_things.json:/common_things.json
+  miner:
+    build:
+      context: ./Node_miner
+      dockerfile: Dockerfile
+    volumes:
+      - ./common_things.json:/common_things.json
+  validator:
+    build:
+      context: ./Node_Validator
+      dockerfile: Dockerfile
+    volumes:
+      - ./common_things.json:/common_things.json
+  verifier:
+    build:
+      context: ./Node_verifier
+      dockerfile: Dockerfile
+    volumes:
+      - ./common_things.json:/common_things.json
+  rabbitmq-local:
+    image: rabbitmq:3-management
+    hostname: rabbitmq-local
+    ports:
+      - "15672:15672"
+      - "5672:5672"

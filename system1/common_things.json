@@ -1,6 +1,6 @@
 {
 
-	"host_local": "127.0.0.1",
+	"host_local": "rabbitmq-local",
 	"host_global": "127.0.0.1",
 	"system": "system1",
 	"print_result": "n"

@@ -7,6 +7,11 @@ import json
 from csv import reader
 
 import pika
+import os
+
+if os.path.exists('done'):
+    os.exit(0)
+
 with open("../common_things.json") as f:
     broker = json.load(f)
 host_local = broker["host_local"]
@@ -142,3 +147,6 @@ prepareForPublish1(filepath,Node_validator_pub,"node01_to_validator_"+system,0.1
 #     df = df[int(starting_point):]
 #     df.to_csv("data/temp_harmaceutical.csv",mode = "w+",index=False)
 #     prepareForPublish1("data/temp_harmaceutical.csv",Node_validator_pub,"node01_to_validator_"+system,0.25,0,host_local) # the parameters are file,key,topic,delay, to avoid column name to be send, and ip
+
+with open("done", "w") as f:
+    f.write("done")
