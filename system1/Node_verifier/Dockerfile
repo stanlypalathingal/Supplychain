@@ -1,4 +1,4 @@
-FROM python:3.11-alpine
+FROM python:3.9-alpine
 
 ADD __init__.py /
 ADD metadata_creation.py /

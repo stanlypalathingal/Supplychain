@@ -1,5 +1,6 @@
 pandas
-pycrypto
+pycryptodome
 pika
 pymongo
 web3
+cryptography

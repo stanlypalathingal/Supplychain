@@ -32,7 +32,7 @@ port = 5672
 # *****************************************************************************************************************************************************
 
 # Mongodb connection
-client = MongoClient("localhost", 27017)
+client = MongoClient("localhost", 27017, username='root', password='root')
 DisplayDB = client["Validator_data_"+system]  # mongo Database
 DisplayData = DisplayDB["Onchain_data_"+system]  # mongo table
 

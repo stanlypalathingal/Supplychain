@@ -1,7 +1,7 @@
 {
 
 	"host_local": "rabbitmq-local",
-	"host_global": "127.0.0.1",
+	"host_global": "19scomps008.ncl.ac.uk",
 	"system": "system1",
 	"print_result": "n"
 

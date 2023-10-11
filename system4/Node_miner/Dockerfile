@@ -1,4 +1,4 @@
-FROM python:3.11-alpine
+FROM python:3.9-alpine
 
 ADD Node_miner.py /
 ADD inbound_oracle_miner.py /

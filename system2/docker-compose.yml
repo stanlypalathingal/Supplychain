@@ -18,6 +18,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./common_things.json:/common_things.json
+      - ./config.json:/config.json
   validator:
     build:
       context: ./Node_Validator
