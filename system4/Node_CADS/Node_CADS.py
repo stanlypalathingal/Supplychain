@@ -13,6 +13,7 @@ with open('../common_things.json') as f:
 host_local = broker["host_local"]
 system = broker["system"]
 print_result = broker["print_result"]
+mongo_host = broker["local_mongo"]
 port = 5672
 
 # print_result =input("print the result  y/n   ")
@@ -25,7 +26,7 @@ port = 5672
 from pymongo import MongoClient
 # Mongodb connection
 # client = MongoClient(HOST, 27017) # monog 
-client = MongoClient('localhost', 27017)
+client = MongoClient(mongo_host, 27017, username='root', password='root')
 
 DisplayDB = client["CADS_"+system]     #mongo Database
 DisplayData = DisplayDB["CADS_data_"+system ] # mongo table
