@@ -21,6 +21,7 @@ w3 = Web3(HTTPProvider(config['ip_address']))
 contract_address= config['contract_address']
 wallet_private_key = config['wallet_private_key']
 wallet_address = config['wallet_address']
+chain_id = config['chainId']
 contract = w3.eth.contract(address = contract_address,abi = abi)
 
 def push_data(x,print_result):
@@ -28,22 +29,22 @@ def push_data(x,print_result):
     # nonce =w3.eth.getTransactionCount(wallet_address)
     nonce =w3.eth.get_transaction_count(wallet_address)
     # print("nonce ", nonce)
-    txn_dict = contract.functions.set(x).buildTransaction({
-        'chainId':5777,
+    txn_dict = contract.functions.set(x).build_transaction({
+        'chainId': chain_id,
         'gas': 140000,
-        'gasPrice':w3.toWei('40','gwei'),
+        'gasPrice':w3.to_wei('40','gwei'),
         'nonce': nonce
     })
     # print(txn_dict)
 
     # Sign hte transaction Pk
-    signed_txn = w3.eth.account.signTransaction(txn_dict,private_key = wallet_private_key)
+    signed_txn = w3.eth.account.sign_transaction(txn_dict,private_key = wallet_private_key)
 
     # the signed transaction then sent to the blockchian
-    result = w3.eth.sendRawTransaction(signed_txn.rawTransaction)
+    result = w3.eth.send_raw_transaction(signed_txn.rawTransaction)
 
     # Wait for a receipt
-    tx_receipt = w3.eth.getTransactionReceipt(result)
+    tx_receipt = w3.eth.get_transaction_receipt(result)
     if(print_result == "y"):
         print("data to added in-chain :         ",x)
         print("Data added in Chain   :",txn_dict["data"])

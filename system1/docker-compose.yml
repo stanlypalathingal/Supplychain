@@ -11,6 +11,8 @@ services:
         condition: service_healthy
       mongo:
         condition: service_healthy
+    networks:
+      - system1
   cads:
     build:
       context: ./Node_CADS
@@ -22,6 +24,8 @@ services:
         condition: service_healthy
       mongo:
         condition: service_healthy
+    networks:
+      - system1
   miner:
     build:
       context: ./Node_miner
@@ -34,6 +38,8 @@ services:
         condition: service_healthy
       mongo:
         condition: service_healthy
+    networks:
+      - system1
   validator:
     build:
       context: ./Node_Validator
@@ -46,8 +52,8 @@ services:
         condition: service_healthy
       mongo:
         condition: service_healthy
-      ganache:
-        condition: service_started
+    networks:
+      - system1
   verifier:
     build:
       context: ./Node_verifier
@@ -59,6 +65,8 @@ services:
         condition: service_healthy
       mongo:
         condition: service_healthy
+    networks:
+      - system1
   rabbitmq-local:
     image: rabbitmq:3-management
     hostname: rabbitmq-local
@@ -71,6 +79,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 5s
+    networks:
+      - system1
   mongo:
     image: mongo
     hostname: mongo
@@ -85,8 +95,9 @@ services:
       timeout: 5s
       retries: 3
       start_period: 5s
-  ganache:
-    image: trufflesuite/ganache:v7.0.4
-    hostname: ganache
-    ports:
-      - "8545:8545"
+    networks:
+      - system1
+networks:
+  system1:
+    external:
+      name: system1_system1
