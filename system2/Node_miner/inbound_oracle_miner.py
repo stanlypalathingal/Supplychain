@@ -66,7 +66,7 @@ w3 = Web3(HTTPProvider(config['ip_address']))
 def verification_object(txn_hash,print_result):
     # print(txn_hash)
     try:
-        vo_data= w3.eth.getTransaction(txn_hash)
+        vo_data= w3.eth.get_transaction(txn_hash)
         # print(type(vo_data))
         if(print_result == "y"):
             print("Data added in Chain   :",vo_data["input"])

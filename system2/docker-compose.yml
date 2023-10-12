@@ -6,12 +6,26 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./common_things.json:/common_things.json
+    depends_on:
+      rabbitmq-local:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    networks:
+      - system2
   cads:
     build:
       context: ./Node_CADS
       dockerfile: Dockerfile
     volumes:
       - ./common_things.json:/common_things.json
+    depends_on:
+      rabbitmq-local:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    networks:
+      - system2
   miner:
     build:
       context: ./Node_miner
@@ -19,21 +33,71 @@ services:
     volumes:
       - ./common_things.json:/common_things.json
       - ./config.json:/config.json
+    depends_on:
+      rabbitmq-local:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    networks:
+      - system2
   validator:
     build:
       context: ./Node_Validator
       dockerfile: Dockerfile
     volumes:
       - ./common_things.json:/common_things.json
+      - ./config.json:/config.json
+    depends_on:
+      rabbitmq-local:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    networks:
+      - system2
   verifier:
     build:
       context: ./Node_verifier
       dockerfile: Dockerfile
     volumes:
       - ./common_things.json:/common_things.json
-  rabbitmq:
+    depends_on:
+      rabbitmq-local:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    networks:
+      - system2
+  rabbitmq-local:
     image: rabbitmq:3-management
     hostname: rabbitmq-local
     ports:
       - "15672:15672"
       - "5672:5672"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); s.connect(('localhost', 5672))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks:
+      - system2
+  mongo:
+    image: mongo
+    hostname: mongo
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=root
+      - MONGO_INITDB_ROOT_PASSWORD=root
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "quit(db.runCommand({ ping: 1 }).ok ? 0 : 2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks:
+      - system2
+networks:
+  system2:
+    external:
+      name: system2_system2
