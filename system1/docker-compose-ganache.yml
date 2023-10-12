@@ -7,6 +7,8 @@ services:
     hostname: ganache
     ports:
       - "8545:8545"
+    # Copy the mnemonic from ganache-cli output to here
+    command: ["-m", "soul code legend harvest envelope utility wine reflect smart canyon arena review"]
     networks:
       - system1
 networks:
