@@ -3,3 +3,4 @@ pycryptodome
 pika
 pymongo
 web3
+crytography

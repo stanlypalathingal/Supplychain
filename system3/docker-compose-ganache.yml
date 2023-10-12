@@ -1,0 +1,14 @@
+version: "3"
+services:
+  # Starts this up first
+  # Copy the private key and account address from the ganache-cli output to config.json
+  ganache:
+    image: trufflesuite/ganache:v7.0.4
+    hostname: ganache
+    ports:
+      - "8545:8545"
+    networks:
+      - system3
+networks:
+  system3:
+    driver: bridge

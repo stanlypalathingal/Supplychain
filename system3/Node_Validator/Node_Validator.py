@@ -21,6 +21,7 @@ with open("../common_things.json") as f:
 host_local = broker["host_local"]
 system = broker["system"]
 print_result = broker["print_result"]
+mongo_host = broker["local_mongo"]
 port = 5672
 
 # at times it is may be required to print the result for verification or demonstration
@@ -32,7 +33,7 @@ port = 5672
 # *****************************************************************************************************************************************************
 
 # Mongodb connection
-client = MongoClient("localhost", 27017)
+client = MongoClient(mongo_host, 27017, username='root', password='root')
 DisplayDB = client["Validator_data_"+system]  # mongo Database
 DisplayData = DisplayDB["Onchain_data_"+system]  # mongo table
 
@@ -125,7 +126,7 @@ def verify_blockchain(pub, message, signature):
 def hashing_details(mess):
     # print(mess)
     result = hashlib.sha256(mess.encode())
-    hash = result.hexdigest()
+    hash = result.digest()
     return hash
 
 
@@ -180,7 +181,7 @@ def on_message_print_1(channel, method, properties, message):
             print("\n")
         if(verify_blockchain(Node01_pub,mess,signature)):
             on_chain_data,txn_data,block_no,block_hash = push_data(hashing_details(mess),print_result)
-            sending_message = mess+","+hashing_details(mess)
+            sending_message = mess+","+hashing_details(mess).hex()
             sending_hash = txn_data+","+str(block_no)+","+block_hash
             cipher_text1 = encrypt(Node_CADS_pub,sending_message)
             cipher_text2 = encrypt(Node_CADS_pub,sending_hash)
