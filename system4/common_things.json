@@ -1,6 +1,7 @@
 {
 	"host_local": "rabbitmq-local",
 	"host_global": "19scomps008.ncl.ac.uk",
+	"local_mongo": "mongo",
 	"system": "system4",
 	"print_result":"n"
 }

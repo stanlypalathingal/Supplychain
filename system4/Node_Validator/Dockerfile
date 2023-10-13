@@ -9,4 +9,4 @@ ADD data /data
 RUN apk add build-base
 RUN pip install -r requirements.txt
 
-CMD [ "python", "./Node_validator.py" ]
+CMD [ "python", "./Node_Validator.py" ]
