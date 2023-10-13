@@ -1,7 +1,7 @@
 {
 	"contract_address" :"0xd9145CCE52D386f254917e481eB44e9943F39138" , 
-	"wallet_private_key" : "9ea938901c45964dff610c3304f4e9d0f22734eb7e774df5fe37a8bc92cef97a",
-	"wallet_address" : "0xcDbAfD19906735E7408D9B563F62003B7668ddA2",
+	"wallet_private_key" : "2f1419c86b0acef2f2b97ae4e9c581fafa0e4dbf73b3ca3f6cc5845442703778",
+	"wallet_address" : "0xbFC062Ab4A8a09b9D98AaD5ad0D8e6F5c03BcEFe",
 	"ip_address" : "http://ganache:8545",
 	"chainId": 1337
 }

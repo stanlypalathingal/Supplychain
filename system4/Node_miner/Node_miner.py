@@ -164,8 +164,7 @@ def get_vo(channel, method, properties, message):
             on_chain_data,tx_hash = verification_object(df.iloc[x].item(),print_result)
             my_dict = {"on_chain_data":on_chain_data,"Txn_hash":tx_hash}
             vo_blockchain.append(my_dict)
-        df=pd.DataFrame()
-        df = df.append(vo_blockchain,ignore_index=True)
+        df=pd.DataFrame(vo_blockchain)
         df.to_csv("data/vo_blockchain_to_logi_veri.csv",mode="w+",index=False)
         query_data_result("data/vo_blockchain_to_logi_veri.csv",Node_verifier_pub,
                           "miner_to_verifier_sym_key_"+system,

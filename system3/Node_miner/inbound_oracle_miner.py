@@ -63,12 +63,12 @@ def verification_object(txn_hash,print_result):
         vo_data= w3.eth.get_transaction(txn_hash)
         # print(type(vo_data))
         if(print_result == "y"):
-            print("Data added in Chain   :",vo_data["input"])
+            print("Data added in Chain   :",vo_data["input"].hex())
             print("Transaction hash  :", vo_data["hash"].hex())  # return the same result as that of the result variable
             # print("block hash        :", vo_data["blockHash"].hex())
             # print("block Number :",vo_data["blockNumber"])
         # return vo_data["input"],vo_data["blockHash"].hex(),vo_data["blockNumber"],txn_hash
-        return vo_data["input"],txn_hash
+        return vo_data["input"].hex(),txn_hash
 
     except:
         print("Transaction hash not found")
