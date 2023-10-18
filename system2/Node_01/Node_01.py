@@ -6,9 +6,10 @@ from csv import reader
 
 import pika
 import os
+import sys
 
 if os.path.exists('done'):
-    os.exit(0)
+    sys.exit(0)
 
 with open("../common_things.json") as f:
     broker = json.load(f)
