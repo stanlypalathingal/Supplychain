@@ -7,6 +7,7 @@ services:
     hostname: ganache
     ports:
       - "8545:8545"
+    command: ["-m", "gorilla aspect dilemma disorder matrix guide nice cube slide jar spread all"]
     networks:
       - system3
 networks:
