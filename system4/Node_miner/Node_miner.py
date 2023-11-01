@@ -14,6 +14,7 @@ with open("../common_things.json") as f:
     broker = json.load(f)
 
 host_local = broker["host_local"]
+host_global = broker["host_global"]
 system = broker["system"]
 print_result = broker["print_result"]
 port = 5672
@@ -156,6 +157,7 @@ def get_vo(channel, method, properties, message):
         # print("received data for multiple_VO")
         print(df)
         vo_blockchain= []
+        start_time = time.time()
         for x in range(0,len(df)):
             if(print_result =="y"):
                 print(df.iloc[x].item())
@@ -164,6 +166,9 @@ def get_vo(channel, method, properties, message):
             on_chain_data,tx_hash = verification_object(df.iloc[x].item(),print_result)
             my_dict = {"on_chain_data":on_chain_data,"Txn_hash":tx_hash}
             vo_blockchain.append(my_dict)
+
+        end_time = time.time()
+        publishResult(str(end_time-start_time), "blockchain_time_"+system,host_global)
         df=pd.DataFrame()
         df = df.append(vo_blockchain,ignore_index=True)
         df.to_csv("data/vo_blockchain_to_logi_veri.csv",mode="w+",index=False)
