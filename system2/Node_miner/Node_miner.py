@@ -169,8 +169,7 @@ def get_vo(channel, method, properties, message):
 
         end_time = time.time()
         publishResult(str(end_time-start_time), "blockchain_time_"+system,host_global)
-        df=pd.DataFrame()
-        df = df.append(vo_blockchain,ignore_index=True)
+        df=pd.DataFrame(vo_blockchain)
         df.to_csv("data/vo_blockchain_to_logi_veri.csv",mode="w+",index=False)
         query_data_result("data/vo_blockchain_to_logi_veri.csv",Node_verifier_pub,
                           "miner_to_verifier_sym_key_"+system,
