@@ -50,8 +50,11 @@ def encrypt(key,data):
     # print(cipher.encrypt(data.encode()))
     return cipher.encrypt(data.encode())
 def decrypt(key,data):
-    decipher = Cipher_PKCS1_v1_5.new(key)
-    return decipher.decrypt(data, None).decode()
+    try:
+        decipher = Cipher_PKCS1_v1_5.new(key)
+        return decipher.decrypt(data, None).decode()
+    except:
+        return None
 
 # Signature and verification 
 def sign(pvt,message):
