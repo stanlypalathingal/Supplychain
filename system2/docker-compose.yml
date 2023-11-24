@@ -72,7 +72,7 @@ services:
       dockerfile: Dockerfile
     deploy:
       restart_policy:
-        conditon: any
+        condition: any
     volumes:
       - ./common_things.json:/common_things.json
     depends_on:
