@@ -4,6 +4,9 @@ services:
     build:
       context: ./Node_01
       dockerfile: Dockerfile
+    deploy:
+      restart_policy:
+        condition: any
     volumes:
       - ./common_things.json:/common_things.json
     depends_on:
@@ -17,6 +20,9 @@ services:
     build:
       context: ./Node_CADS
       dockerfile: Dockerfile
+    deploy:
+      restart_policy:
+        condition: any
     volumes:
       - ./common_things.json:/common_things.json
     depends_on:
@@ -30,6 +36,9 @@ services:
     build:
       context: ./Node_miner
       dockerfile: Dockerfile
+    deploy:
+      restart_policy:
+        condition: any
     volumes:
       - ./common_things.json:/common_things.json
       - ./config.json:/config.json
@@ -44,6 +53,9 @@ services:
     build:
       context: ./Node_Validator
       dockerfile: Dockerfile
+    deploy:
+      restart_policy:
+        condition: any
     volumes:
       - ./common_things.json:/common_things.json
       - ./config.json:/config.json
@@ -58,6 +70,9 @@ services:
     build:
       context: ./Node_verifier
       dockerfile: Dockerfile
+    deploy:
+      restart_policy:
+        conditon: any
     volumes:
       - ./common_things.json:/common_things.json
     depends_on:
@@ -70,6 +85,9 @@ services:
   rabbitmq-local:
     image: rabbitmq:3-management
     hostname: rabbitmq-local
+    deploy:
+      restart_policy:
+        condition: any
     ports:
       - "15672:15672"
       - "5672:5672"
@@ -84,6 +102,9 @@ services:
   mongo:
     image: mongo
     hostname: mongo
+    deploy:
+      restart_policy:
+        condition: any
     ports:
       - "27017:27017"
     environment:
