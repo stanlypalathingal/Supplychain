@@ -1,4 +1,11 @@
-  python Packages Required
+
+THe findings are published in Verifiable Querying Framework for Multi-Blockchain Applications
+
+https://doi.org/10.1109/ICBC59979.2024.10634455
+
+
+
+python Packages Required
 
   ```
 python3 -m pip install pika==1.3.0
