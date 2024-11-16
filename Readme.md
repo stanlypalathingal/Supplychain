@@ -10,8 +10,8 @@ python Packages Required
   ```
 python3 -m pip install pika==1.3.0
 python3 -m pip install pycryptodome==3.15.0
-python3 -m pip install pandas==1.3.4
-python3 -m pip install numpy==1.26.4
+python3 -m pip install pandas==1.3.4    #use the specific version only if pandas thows any error
+python3 -m pip install numpy==1.26.4    #use the specific version only if pandas thows any error
 python3 -m pip install fernet
 python3 -m pip install cryptography==3.4.8
 python3 -m pip install pymongo
